@@ -19,3 +19,8 @@ mosquitto/log/
 venv/
 __pycache__/
 *.pyc
+
+# Build output
+frontend/dist/
+django-backend/staticfiles/
+.vercel

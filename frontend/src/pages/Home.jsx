@@ -16,7 +16,7 @@ function Home({ setCurrentPage }) {
   const requestRide = async () => {
     if (!pickup || !dropoff) return;
     try {
-      const res = await axios.post('http://localhost:8000/api/request-ride/', {
+      const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/api'}/request-ride/`, {
         pickup, dropoff, customer: "Demo User"
       });
       setMessage(`Ride requested! ID: ${res.data.ride_id}`);

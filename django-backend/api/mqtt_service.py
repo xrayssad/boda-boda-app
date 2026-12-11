@@ -4,6 +4,7 @@ import logging
 from datetime import datetime
 import time
 import threading
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -21,8 +22,8 @@ class MQTTService:
     
     def _initialize(self):
         self.client = None
-        self.broker = "mosquitto"
-        self.port = 1883
+        self.broker = os.environ.get("MQTT_BROKER", "mosquitto")
+        self.port = int(os.environ.get("MQTT_PORT", "1883"))
         self._connected = False
         self.connect()
     
