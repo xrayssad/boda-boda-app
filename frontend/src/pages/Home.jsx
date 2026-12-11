@@ -1,6 +1,7 @@
 // frontend/src/pages/Home.jsx
 import { useState } from 'react';
 import axios from 'axios';
+import { API_URL } from '../config';
 
 const commonLocations = [
   "Kampala Mall", "Makerere University", "Garden City", "Kampala Serena Hotel",
@@ -16,7 +17,7 @@ function Home({ setCurrentPage }) {
   const requestRide = async () => {
     if (!pickup || !dropoff) return;
     try {
-      const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/api'}/request-ride/`, {
+      const res = await axios.post(`${API_URL}/request-ride/`, {
         pickup, dropoff, customer: "Demo User"
       });
       setMessage(`Ride requested! ID: ${res.data.ride_id}`);

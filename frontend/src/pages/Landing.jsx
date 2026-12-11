@@ -10,7 +10,7 @@ import {
   faUsers, faHeadset, faEnvelope, faPhone, faClock,
   faMapMarkerAlt, faStar, faCheckCircle, faBuilding,
   faMotorcycle, faTimes, faChevronLeft, faChevronRight, 
-  faUser, faLock, faGlobe, faHeart
+  faUser, faLock, faGlobe, faHeart, faBars
 } from '@fortawesome/free-solid-svg-icons';
 
 function Landing({ 
@@ -23,6 +23,7 @@ function Landing({
 }) {
   const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [currentModalSlide, setCurrentModalSlide] = useState(0);
   const [showLoginModal, setShowLoginModal] = useState(initialLoginModal);
   const [showSignupModal, setShowSignupModal] = useState(initialSignupModal);
@@ -229,7 +230,7 @@ function Landing({
         transition={{ duration: 0.5, ease: "easeOut" }}
         className="border-b bg-white sticky top-0 z-20 shadow-sm"
       >
-        <div className="max-w-6xl mx-auto px-6 py-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
               <img src="/images/logo.png" alt="TwendeGo" className="h-10 w-auto" />
@@ -244,12 +245,32 @@ function Landing({
               <a href="#about" className="text-gray-600 hover:text-[#1E3A8A] transition">About</a>
               <a href="#contact" className="text-gray-600 hover:text-[#1E3A8A] transition">Contact</a>
             </div>
+            <div className="flex md:hidden items-center gap-1">
+              <button onClick={openLoginModal} className="px-3 py-2 text-sm font-semibold text-[#1E3A8A]">Login</button>
+              <button
+                onClick={() => setMobileNavOpen(!mobileNavOpen)}
+                className="w-10 h-10 flex items-center justify-center rounded-lg text-[#1E3A8A] hover:bg-gray-100"
+                aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={mobileNavOpen}
+              >
+                <FontAwesomeIcon icon={mobileNavOpen ? faTimes : faBars} className="text-xl" />
+              </button>
+            </div>
           </div>
+          {mobileNavOpen && (
+            <div className="md:hidden flex flex-col pt-2 pb-1 mt-3 border-t text-sm">
+              {['home', 'services', 'about', 'contact'].map((id) => (
+                <a key={id} href={`#${id}`} onClick={() => setMobileNavOpen(false)} className="px-2 py-3 text-gray-700 hover:text-[#1E3A8A] capitalize">
+                  {id}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </motion.div>
 
       {/* Slideshow Container */}
-      <div id="home" className="relative h-[550px] overflow-hidden">
+      <div id="home" className="relative h-[600px] sm:h-[550px] md:h-[600px] overflow-hidden">
         {slides.map((slide, idx) => (
           <div 
             key={idx} 
@@ -264,13 +285,13 @@ function Landing({
               <div className="absolute inset-0 bg-black/30"></div>
             </div>
             
-            <div className="relative h-full flex items-center justify-center text-center text-white px-6">
+            <div className="relative h-full flex items-center justify-center text-center text-white px-12 sm:px-16">
               <div className="max-w-4xl">
                
-                <h1 className="text-4xl md:text-5xl font-bold mb-4 leading-tight">{slide.title}</h1>
-                <p className="text-lg md:text-xl mb-6 text-gray-100 max-w-2xl mx-auto">{slide.desc}</p>
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4 leading-tight">{slide.title}</h1>
+                <p className="text-base sm:text-lg md:text-xl mb-5 sm:mb-6 text-gray-100 max-w-2xl mx-auto">{slide.desc}</p>
                 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-2xl mx-auto mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 max-w-2xl mx-auto mb-6 sm:mb-8">
                   {slide.message.map((item, i) => (
                     <div key={i} className="flex items-center justify-center gap-2 text-sm bg-black/20 backdrop-blur-sm rounded-lg py-2 px-3">
                       <FontAwesomeIcon icon={faCheckCircle} className="text-[#F97316] text-xs" />
@@ -279,11 +300,11 @@ function Landing({
                   ))}
                 </div>
                 
-                <div className="flex gap-4 justify-center">
-                  <button onClick={openSignupModal} className="px-8 py-3 bg-[#F97316] hover:bg-[#EA580C] rounded-lg font-semibold transition transform hover:scale-105 shadow-lg flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center max-w-xs sm:max-w-none mx-auto">
+                  <button onClick={openSignupModal} className="justify-center px-6 sm:px-8 py-3 bg-[#F97316] hover:bg-[#EA580C] rounded-lg font-semibold transition transform hover:scale-105 shadow-lg flex items-center gap-2">
                     Get Started <FontAwesomeIcon icon={faMotorcycle} />
                   </button>
-                  <button onClick={openLoginModal} className="px-8 py-3 bg-white/20 backdrop-blur-sm hover:bg-white/30 rounded-lg font-semibold transition border border-white/30 flex items-center gap-2">
+                  <button onClick={openLoginModal} className="justify-center px-6 sm:px-8 py-3 bg-white/20 backdrop-blur-sm hover:bg-white/30 rounded-lg font-semibold transition border border-white/30 flex items-center gap-2">
                     <FontAwesomeIcon icon={faUser} /> Login
                   </button>
                 </div>
@@ -292,10 +313,10 @@ function Landing({
           </div>
         ))}
         
-        <button onClick={prevSlide} className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white w-12 h-12 rounded-full transition flex items-center justify-center text-xl z-10">
+        <button onClick={prevSlide} aria-label="Previous slide" className="absolute left-2 sm:left-4 top-1/2 transform -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white w-9 h-9 sm:w-12 sm:h-12 rounded-full transition flex items-center justify-center text-base sm:text-xl z-10">
           <FontAwesomeIcon icon={faChevronLeft} />
         </button>
-        <button onClick={nextSlide} className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white w-12 h-12 rounded-full transition flex items-center justify-center text-xl z-10">
+        <button onClick={nextSlide} aria-label="Next slide" className="absolute right-2 sm:right-4 top-1/2 transform -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white w-9 h-9 sm:w-12 sm:h-12 rounded-full transition flex items-center justify-center text-base sm:text-xl z-10">
           <FontAwesomeIcon icon={faChevronRight} />
         </button>
         
@@ -318,8 +339,8 @@ function Landing({
         variants={staggerContainer}
         className="bg-[#1E3A8A] py-10"
       >
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 text-center text-white">
             <motion.div variants={statItem}>
               <div className="text-3xl font-bold mb-1">50K+</div>
               <div className="text-xs opacity-80">Happy Riders</div>
@@ -341,19 +362,19 @@ function Landing({
       </motion.div>
 
       {/* Services Section */}
-      <div id="services" ref={servicesRef} className="py-16 bg-gray-50">
-        <div className="max-w-6xl mx-auto px-6">
+      <div id="services" ref={servicesRef} className="py-12 sm:py-16 bg-gray-50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
             initial="hidden"
             animate={servicesControls}
             variants={fadeInUp}
-            className="text-center mb-12"
+            className="text-center mb-8 sm:mb-12"
           >
             <div className="inline-flex items-center gap-2 bg-blue-100 px-4 py-1.5 rounded-full mb-4">
               <FontAwesomeIcon icon={faMotorcycle} className="text-sm text-[#1E3A8A]" />
               <span className="text-xs font-semibold text-[#1E3A8A]">WHAT WE OFFER</span>
             </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-[#1E3A8A] mb-3">Our Services</h2>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#1E3A8A] mb-3">Our Services</h2>
             <p className="text-gray-500 max-w-2xl mx-auto">We provide fast, safe, and reliable rides across Tanzania</p>
           </motion.div>
           
@@ -361,16 +382,16 @@ function Landing({
             variants={staggerContainer}
             initial="hidden"
             animate={servicesControls}
-            className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
           >
             {services.map((service, idx) => (
               <motion.div 
                 key={idx}
                 variants={serviceCard}
                 whileHover={{ scale: 1.05, transition: { duration: 0.2 } }}
-                className="bg-white rounded-xl p-6 shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
+                className="bg-white rounded-xl p-5 sm:p-6 shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
               >
-                <div className="text-5xl mb-4"><FontAwesomeIcon icon={service.icon} className="text-[#1E3A8A]" /></div>
+                <div className="text-4xl sm:text-5xl mb-4"><FontAwesomeIcon icon={service.icon} className="text-[#1E3A8A]" /></div>
                 <h3 className="text-xl font-bold text-[#1E3A8A] mb-2">{service.title}</h3>
                 <p className="text-sm text-gray-600 mb-2 leading-relaxed">{service.description}</p>
                 <p className="text-xs text-gray-400 leading-relaxed">{service.details}</p>
@@ -381,23 +402,23 @@ function Landing({
       </div>
 
       {/* About Us Section */}
-      <div id="about" ref={aboutRef} className="py-16 bg-white">
-        <div className="max-w-6xl mx-auto px-6">
+      <div id="about" ref={aboutRef} className="py-12 sm:py-16 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div
             initial="hidden"
             animate={aboutControls}
             variants={fadeInUp}
-            className="text-center mb-12"
+            className="text-center mb-8 sm:mb-12"
           >
             <div className="inline-flex items-center gap-2 bg-green-100 px-4 py-1.5 rounded-full mb-4">
               <FontAwesomeIcon icon={faBuilding} className="text-sm text-[#1E3A8A]" />
               <span className="text-xs font-semibold text-[#1E3A8A]">ABOUT US</span>
             </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-[#1E3A8A] mb-3">Who We Are</h2>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#1E3A8A] mb-3">Who We Are</h2>
             <p className="text-gray-500 max-w-2xl mx-auto">Learn more about TwendeGo and our mission</p>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 gap-12 items-start">
+          <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-start">
             <motion.div
               initial="hidden"
               animate={aboutControls}
@@ -405,7 +426,7 @@ function Landing({
               className="space-y-6"
             >
               <div>
-                <h3 className="text-2xl font-bold text-[#1E3A8A] mb-3">Our Story</h3>
+                <h3 className="text-xl sm:text-2xl font-bold text-[#1E3A8A] mb-3">Our Story</h3>
                 <p className="text-gray-600 leading-relaxed">
                   TwendeGo was founded in 2024 with a mission to transform urban transportation in Tanzania. 
                   We provide safe, reliable, and affordable boda boda rides to thousands of customers daily.
@@ -413,7 +434,7 @@ function Landing({
               </div>
               
               <div>
-                <h3 className="text-2xl font-bold text-[#1E3A8A] mb-3">Our Mission</h3>
+                <h3 className="text-xl sm:text-2xl font-bold text-[#1E3A8A] mb-3">Our Mission</h3>
                 <p className="text-gray-600 leading-relaxed">
                   To connect riders with verified, professional boda drivers through innovative technology, 
                   ensuring safety, convenience, and fair pricing for all Tanzanians.
@@ -421,7 +442,7 @@ function Landing({
               </div>
               
               <div>
-                <h3 className="text-2xl font-bold text-[#1E3A8A] mb-3">Our Vision</h3>
+                <h3 className="text-xl sm:text-2xl font-bold text-[#1E3A8A] mb-3">Our Vision</h3>
                 <p className="text-gray-600 leading-relaxed">
                   To become Tanzania's most trusted and preferred ride-hailing platform, 
                   empowering local boda drivers and providing exceptional service to customers.
@@ -433,7 +454,7 @@ function Landing({
               initial="hidden"
               animate={aboutControls}
               variants={fadeInRight}
-              className="bg-gradient-to-br from-blue-50 to-white rounded-2xl p-6 shadow-lg"
+              className="bg-gradient-to-br from-blue-50 to-white rounded-2xl p-5 sm:p-6 shadow-lg break-words"
             >
               <h3 className="text-xl font-bold text-[#1E3A8A] mb-4">Company Information</h3>
               <div className="space-y-4">
@@ -507,11 +528,11 @@ function Landing({
         initial="hidden"
         animate={ctaControls}
         variants={fadeInUp}
-        className="py-16 bg-gradient-to-r from-[#1E3A8A] to-blue-800"
+        className="py-12 sm:py-16 bg-gradient-to-r from-[#1E3A8A] to-blue-800"
       >
-        <div className="max-w-4xl mx-auto px-6 text-center text-white">
-          <h2 className="text-3xl font-bold mb-4">Ready to Ride?</h2>
-          <p className="text-lg mb-8">Join thousands of happy riders across Tanzania</p>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center text-white">
+          <h2 className="text-2xl sm:text-3xl font-bold mb-4">Ready to Ride?</h2>
+          <p className="text-base sm:text-lg mb-8">Join thousands of happy riders across Tanzania</p>
           <button 
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -529,7 +550,7 @@ function Landing({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.8 }}
-        className="bg-gray-900 text-white py-6 text-center text-sm"
+        className="bg-gray-900 text-white py-6 px-4 text-center text-sm"
       >
         <p>© 2024 TwendeGo. Ride Fast. Ride Easy. <FontAwesomeIcon icon={faMotorcycle} className="mx-1 text-[#F97316]" /> Tanzania</p>
         <p className="text-xs text-gray-500 mt-2">UDOM - CIVE | Dodoma, Tanzania</p>
@@ -537,13 +558,13 @@ function Landing({
 
       {/* Login Modal */}
       {showLoginModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto relative animate-slideUp">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md md:max-w-4xl w-full max-h-[92vh] overflow-y-auto relative animate-slideUp">
             <button onClick={closeLoginModal} className="absolute right-4 top-4 z-10 bg-white rounded-full w-8 h-8 flex items-center justify-center shadow-md text-gray-400 hover:text-gray-600 transition">
               <FontAwesomeIcon icon={faTimes} />
             </button>
             <div className="flex flex-col md:flex-row">
-              <div className="w-full md:w-1/2 bg-gradient-to-br from-[#1E3A8A] to-blue-800 relative overflow-hidden">
+              <div className="hidden md:block w-full md:w-1/2 bg-gradient-to-br from-[#1E3A8A] to-blue-800 relative overflow-hidden">
                 {modalSlides.map((slide, idx) => (
                   <div key={idx} className={`absolute inset-0 transition-all duration-1000 ease-in-out ${idx === currentModalSlide ? 'opacity-100 scale-100' : 'opacity-0 scale-105'}`}>
                     <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('${slide.url}')` }}>
@@ -578,7 +599,7 @@ function Landing({
                   ))}
                 </div>
               </div>
-              <div className="w-full md:w-1/2 p-8">
+              <div className="w-full md:w-1/2 p-6 sm:p-8">
                 <div className="text-center mb-6">
                   <img src="/images/logo.png" alt="TwendeGo" className="h-12 w-auto mx-auto mb-3" />
                   <h2 className="text-2xl font-bold text-[#1E3A8A] mb-1">Welcome Back!</h2>
@@ -606,13 +627,13 @@ function Landing({
 
       {/* Signup Modal */}
       {showSignupModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto relative animate-slideUp">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md md:max-w-4xl w-full max-h-[92vh] overflow-y-auto relative animate-slideUp">
             <button onClick={closeSignupModal} className="absolute right-4 top-4 z-10 bg-white rounded-full w-8 h-8 flex items-center justify-center shadow-md text-gray-400 hover:text-gray-600 transition">
               <FontAwesomeIcon icon={faTimes} />
             </button>
             <div className="flex flex-col md:flex-row">
-              <div className="w-full md:w-1/2 bg-gradient-to-br from-[#1E3A8A] to-blue-800 relative overflow-hidden">
+              <div className="hidden md:block w-full md:w-1/2 bg-gradient-to-br from-[#1E3A8A] to-blue-800 relative overflow-hidden">
                 {modalSlides.map((slide, idx) => (
                   <div key={idx} className={`absolute inset-0 transition-all duration-1000 ease-in-out ${idx === currentModalSlide ? 'opacity-100 scale-100' : 'opacity-0 scale-105'}`}>
                     <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('${slide.url}')` }}>
@@ -647,7 +668,7 @@ function Landing({
                   ))}
                 </div>
               </div>
-              <div className="w-full md:w-1/2 p-8">
+              <div className="w-full md:w-1/2 p-6 sm:p-8">
                 <div className="text-center mb-6">
                   <img src="/images/logo.png" alt="TwendeGo" className="h-12 w-auto mx-auto mb-3" />
                   <h2 className="text-2xl font-bold text-[#1E3A8A] mb-1">Create Account</h2>

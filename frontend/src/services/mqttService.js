@@ -1,3 +1,4 @@
+import { MQTT_URL } from '../config';
 import mqtt from 'mqtt';
 
 class MQTTService {
@@ -20,7 +21,7 @@ class MQTTService {
     console.log('🔄 Connecting MQTT...');
     this._connectingPromise = true;
 
-    this.client = mqtt.connect(import.meta.env.VITE_MQTT_URL || 'ws://localhost:9001', {
+    this.client = mqtt.connect(MQTT_URL, {
       clientId: `twendego_${Math.random().toString(16).slice(2, 8)}`,
       reconnectPeriod: 3000,
       connectTimeout: 10000,

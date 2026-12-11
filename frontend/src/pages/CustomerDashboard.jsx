@@ -6,12 +6,12 @@ import {
   faMotorcycle, faMapMarkerAlt, faLocationDot, faUser, 
   faSignOutAlt, faStar, faHeart, faHeadset, faBell, faCog, faWallet,
   faRoute, faMoneyBillWave, faInfoCircle, faSpinner, faCheckCircle,
-  faTimesCircle
+  faTimesCircle, faBars, faTimes
 } from '@fortawesome/free-solid-svg-icons';
 import { searchTanzaniaLocations } from '../utils/locationSearch';
 import mqttService from '../services/mqttService';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+import { API_URL } from '../config';
 
 function CustomerDashboard() {
   const [pickup, setPickup] = useState('');
@@ -31,6 +31,7 @@ function CustomerDashboard() {
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState('request');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [customerName] = useState('John Doe');
   const [customerPhone] = useState('+255 712 345 678');
   const [notifications, setNotifications] = useState([]);
@@ -332,9 +333,19 @@ function CustomerDashboard() {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar */}
-      <div className="w-80 bg-white border-r-2 border-gray-100 shadow-lg fixed h-full overflow-y-auto">
-        <div className="p-6">
-          <div className="flex items-center gap-2 mb-8 pb-6 border-b-2 border-gray-100">
+      {sidebarOpen && (
+        <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+      <div className={`w-72 sm:w-80 bg-white border-r-2 border-gray-100 shadow-lg fixed inset-y-0 left-0 z-40 overflow-y-auto transform transition-transform duration-300 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="p-5 sm:p-6 relative">
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden absolute right-4 top-4 w-9 h-9 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100"
+            aria-label="Close menu"
+          >
+            <FontAwesomeIcon icon={faTimes} />
+          </button>
+          <div className="flex items-center gap-2 mb-6 sm:mb-8 pb-5 sm:pb-6 border-b-2 border-gray-100">
             <img
               src="/images/logo.png"
               alt="TwendeGo"
@@ -367,7 +378,7 @@ function CustomerDashboard() {
             {menuItems.map((item) => (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
                 className={`w-full text-left px-4 py-2.5 rounded-xl transition-all duration-200 ${
                   activeTab === item.id
                     ? 'bg-[#1E3A8A] text-white shadow-md'
@@ -397,13 +408,20 @@ function CustomerDashboard() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 ml-80">
+      <div className="flex-1 min-w-0 lg:ml-80">
         {/* Header */}
         <div className="bg-white border-b-2 border-gray-100 sticky top-0 z-10 shadow-sm">
-          <div className="px-8 py-4 flex justify-between items-center">
-            <div>
-              <h1 className="text-2xl font-bold text-[#1E3A8A]">Request Ride 🏍️</h1>
-              <p className="text-sm text-gray-500 mt-1">Real-time ride tracking with MQTT</p>
+          <div className="px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex justify-between items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden w-10 h-10 -ml-1 flex items-center justify-center rounded-lg text-[#1E3A8A] hover:bg-gray-100 shrink-0"
+              aria-label="Open menu"
+            >
+              <FontAwesomeIcon icon={faBars} className="text-xl" />
+            </button>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-lg sm:text-2xl truncate font-bold text-[#1E3A8A]">Request Ride 🏍️</h1>
+              <p className="hidden sm:block text-sm text-gray-500 mt-1">Real-time ride tracking with MQTT</p>
             </div>
             <div className="relative">
               <FontAwesomeIcon
@@ -421,7 +439,7 @@ function CustomerDashboard() {
 
         {/* Notifications Panel */}
         {notifications.length > 0 && (
-          <div className="fixed top-16 right-4 w-80 z-50 space-y-2">
+          <div className="fixed top-20 left-4 right-4 sm:left-auto sm:w-80 z-50 space-y-2">
             {notifications.slice(0, 5).map((notif) => (
               <div
                 key={notif.id}
@@ -452,10 +470,10 @@ function CustomerDashboard() {
           </div>
         )}
 
-        <div className="p-8">
-          <div className="bg-white rounded-2xl border-2 border-gray-100 shadow-lg p-6">
+        <div className="p-4 sm:p-6 lg:p-8">
+          <div className="max-w-3xl mx-auto bg-white rounded-2xl border-2 border-gray-100 shadow-lg p-4 sm:p-6">
             <div className="mb-6">
-              <h2 className="text-2xl font-bold text-[#1E3A8A] mb-2">Where are you going? 🏍️</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1E3A8A] mb-2">Where are you going? 🏍️</h2>
               <p className="text-gray-500 text-sm">Search for streets, areas, or landmarks</p>
             </div>
 
@@ -464,17 +482,17 @@ function CustomerDashboard() {
               <div ref={pickupRef} className="relative">
                 <label className="block text-xs font-semibold text-gray-600 mb-1">📍 Pickup Location</label>
                 <div className="relative">
-                  <FontAwesomeIcon icon={faMapMarkerAlt} className="absolute left-3 top-2.5 text-gray-400 text-sm" />
+                  <FontAwesomeIcon icon={faMapMarkerAlt} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none" />
                   <input
                     type="text"
                     placeholder="Search for streets or areas..."
                     value={pickup}
                     onChange={handlePickupChange}
-                    className="w-full pl-9 pr-8 py-2 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#1E3A8A] transition text-sm"
+                    className="w-full pl-9 pr-8 py-2.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#1E3A8A] transition text-sm"
                     autoComplete="off"
                   />
                   {isSearchingPickup && (
-                    <FontAwesomeIcon icon={faSpinner} className="absolute right-2 top-2.5 text-gray-400 animate-spin text-sm" />
+                    <FontAwesomeIcon icon={faSpinner} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 animate-spin text-sm" />
                   )}
                 </div>
                 {showPickupSuggestions && pickupSuggestions.length > 0 && (
@@ -483,7 +501,7 @@ function CustomerDashboard() {
                       <button
                         key={`pickup-${idx}-${loc.name}`}
                         onClick={() => selectPickup(loc)}
-                        className="w-full text-left px-3 py-2 hover:bg-gray-50 transition flex items-center gap-2 border-b border-gray-50"
+                        className="w-full text-left px-3 py-3 sm:py-2 hover:bg-gray-50 transition flex items-center gap-2 border-b border-gray-50"
                       >
                         <FontAwesomeIcon icon={faMapMarkerAlt} className="text-[#1E3A8A] text-xs" />
                         <div className="flex-1">
@@ -500,17 +518,17 @@ function CustomerDashboard() {
               <div ref={dropoffRef} className="relative">
                 <label className="block text-xs font-semibold text-gray-600 mb-1">🎯 Destination</label>
                 <div className="relative">
-                  <FontAwesomeIcon icon={faLocationDot} className="absolute left-3 top-2.5 text-gray-400 text-sm" />
+                  <FontAwesomeIcon icon={faLocationDot} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none" />
                   <input
                     type="text"
                     placeholder="Search for destinations..."
                     value={dropoff}
                     onChange={handleDropoffChange}
-                    className="w-full pl-9 pr-8 py-2 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#1E3A8A] transition text-sm"
+                    className="w-full pl-9 pr-8 py-2.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#1E3A8A] transition text-sm"
                     autoComplete="off"
                   />
                   {isSearchingDropoff && (
-                    <FontAwesomeIcon icon={faSpinner} className="absolute right-2 top-2.5 text-gray-400 animate-spin text-sm" />
+                    <FontAwesomeIcon icon={faSpinner} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 animate-spin text-sm" />
                   )}
                 </div>
                 {showDropoffSuggestions && dropoffSuggestions.length > 0 && (
@@ -519,7 +537,7 @@ function CustomerDashboard() {
                       <button
                         key={`dropoff-${idx}-${loc.name}`}
                         onClick={() => selectDropoff(loc)}
-                        className="w-full text-left px-3 py-2 hover:bg-gray-50 transition flex items-center gap-2 border-b border-gray-50"
+                        className="w-full text-left px-3 py-3 sm:py-2 hover:bg-gray-50 transition flex items-center gap-2 border-b border-gray-50"
                       >
                         <FontAwesomeIcon icon={faLocationDot} className="text-[#1E3A8A] text-xs" />
                         <div className="flex-1">
@@ -567,7 +585,7 @@ function CustomerDashboard() {
                                     <span className="text-xs font-semibold">{rider.rating}</span>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-3 mt-1">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1">
                                   <span className="text-xs text-gray-500">{rider.distance} km away</span>
                                   <span className="text-xs text-green-600">ETA: {rider.eta} min</span>
                                 </div>
@@ -609,7 +627,7 @@ function CustomerDashboard() {
                 <button
                   onClick={requestRide}
                   disabled={!isRequestButtonActive}
-                  className={`inline-flex items-center gap-2 font-semibold py-2 px-5 rounded-lg transition text-sm ${
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 font-semibold py-3 sm:py-2 px-5 rounded-lg transition text-sm ${
                     isRequestButtonActive
                       ? 'bg-[#1E3A8A] hover:bg-[#1E3A8A]/90 text-white'
                       : 'bg-gray-300 text-gray-500 cursor-not-allowed'
