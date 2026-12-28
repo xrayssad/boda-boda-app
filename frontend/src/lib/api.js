@@ -2,7 +2,8 @@ import axios from 'axios';
 
 export const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000/api`;
 
-const http = axios.create({ baseURL: API_URL, timeout: 20000 });
+// The free Render server can take over 30 seconds to wake up.
+const http = axios.create({ baseURL: API_URL, timeout: 60000 });
 const TOKEN_KEY = 'twendego_token';
 
 export const token = {
