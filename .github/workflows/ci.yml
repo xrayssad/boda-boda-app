@@ -50,6 +50,13 @@ jobs:
         run: |
           python -m pytest tests/ || exit 1
 
+      - name: Ride API Tests
+        working-directory: django-backend
+        run: |
+          pip install -r requirements.txt
+          python manage.py makemigrations --check --dry-run --noinput
+          python manage.py test api
+
   # ========================
   # 2. BUILD & PUSH TO DOCKER HUB
   # ========================

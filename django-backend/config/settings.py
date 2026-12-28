@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework.authtoken',
     'corsheaders',
     'api',
 ]
@@ -44,8 +45,9 @@ MIDDLEWARE = [
 ]
 
 # CORS settings - Allow all origins for development
+# Auth uses an Authorization header, never cookies, so credentials stay off.
 CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_CREDENTIALS = False
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://localhost:5174",
@@ -105,6 +107,13 @@ DATABASES = {
         conn_max_age=600,
     )
 }
+if DATABASES['default']['ENGINE'].endswith('sqlite3'):
+    # Let the web server and the driver simulator write side by side.
+    DATABASES['default']['OPTIONS'] = {
+        'timeout': 20,
+        'transaction_mode': 'IMMEDIATE',
+        'init_command': 'PRAGMA journal_mode=WAL;',
+    }
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -148,4 +157,23 @@ MIDDLEWARE = [
 ##    'django_prometheus.middleware.PrometheusAfterMiddleware',
 ]
 
-# MQTT Service - Auto start
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.TokenAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'EXCEPTION_HANDLER': 'api.errors.api_exception_handler',
+    'DEFAULT_THROTTLE_RATES': {
+        'auth': '20/min',
+        'maps': '90/min',
+        'search': '240/min',
+        'pin': '10/min',
+    },
+}
+
+# Demo mode turns on one-tap demo logins and the sandbox wallet top-up.
+# It follows DEBUG unless set explicitly.
+DEMO_MODE = os.environ.get('DEMO_MODE', str(DEBUG)).lower() == 'true'
+
+# Map services (public OpenStreetMap servers by default; self-host for real traffic)
+OSRM_URL = os.environ.get('OSRM_URL', 'https://router.project-osrm.org')
+NOMINATIM_URL = os.environ.get('NOMINATIM_URL', 'https://nominatim.openstreetmap.org')

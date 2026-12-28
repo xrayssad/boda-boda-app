@@ -3,110 +3,49 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-white text-[#1E3A8A] antialiased;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    font-size: 14px;
-  }
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white font-sans text-ink antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid #276ef1; outline-offset: 2px; }
+  dialog::backdrop { background: rgba(0, 0, 0, .5); }
 }
 
 @layer components {
-  .input-casual {
-    @apply w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 transition-all bg-white text-sm;
-  }
-  
-  .btn-primary {
-    @apply w-full bg-[#1E3A8A] hover:bg-[#1E3A8A]/90 text-white font-semibold py-3 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg text-sm flex items-center justify-center gap-2;
-  }
-  
-  .btn-secondary {
-    @apply w-full bg-white border-2 border-[#1E3A8A] text-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-white font-semibold py-3 rounded-xl transition-all duration-200 text-sm flex items-center justify-center gap-2;
-  }
-  
-  .card-casual {
-    @apply bg-white border-2 border-gray-100 rounded-2xl shadow-md hover:shadow-lg transition-all duration-200;
-  }
-  
-  .badge-casual {
-    @apply inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold;
-  }
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-line disabled:text-[#767676]; }
+  .btn-dark { @apply btn bg-ink text-white hover:bg-[#333]; }
+  .btn-light { @apply btn bg-fill text-ink hover:bg-line; }
+  .btn-go { @apply btn bg-go text-white hover:bg-[#096331]; }
+  .btn-stop { @apply btn bg-stop text-white hover:bg-[#a01b19]; }
+  .field { @apply min-h-[48px] w-full rounded-lg border-2 border-transparent bg-fill px-3.5 text-base placeholder:text-mute focus:border-ink focus:bg-white focus:outline-none; }
+  .panel { @apply rounded-xl border border-line bg-white; }
+  .link { @apply font-medium underline underline-offset-4 decoration-1 hover:decoration-2; }
 }
 
-/* Loading Spinner Animation */
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
+/* Map: a quiet grey street map so routes and vehicles carry the colour */
+.leaflet-container { font: inherit; background: #eceae6; }
+.leaflet-tile-pane { filter: grayscale(1) contrast(.88) brightness(1.08); }
+.leaflet-container .leaflet-control-attribution { font-size: 10px; }
+.leaflet-control-zoom a { color: #000 !important; }
+.map-pin { display: grid; place-items: center; }
+.map-dot, .map-square { width: 16px; height: 16px; background: #000; border: 5px solid #000; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.4); }
+.map-dot { border-radius: 50%; background: #fff; }
+.map-square { background: #fff; }
+.map-tag { position: absolute; bottom: 24px; left: 50%; max-width: 170px; transform: translateX(-50%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; padding: 5px 10px; border-radius: 6px; font-weight: 600; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.map-car { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #000; box-shadow: 0 1px 6px rgba(0,0,0,.35); }
+.map-car svg { width: 24px; height: 24px; }
+.map-car.is-mine { width: 46px; height: 46px; background: #000; color: #fff; }
+.map-car.is-mine svg { width: 32px; height: 32px; }
+.map-car.is-off { opacity: .45; }
+.map-car.is-busy { background: #000; color: #fff; }
+.leaflet-container.glide .leaflet-marker-icon.gliding { transition: transform 2.2s linear; }
 
-.loading-spinner {
-  animation: spin 1s linear infinite;
-}
-/* Smooth scroll behavior */
-html {
-  scroll-behavior: smooth;
-}
+.pulse { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.searching::after { content: ''; display: block; height: 4px; width: 35%; border-radius: 4px; background: #000; animation: sweep 1.5s ease-in-out infinite alternate; }
+@keyframes sweep { to { transform: translateX(186%); } }
+.countdown { transform-origin: left; animation: countdown var(--seconds) linear forwards; }
+@keyframes countdown { to { transform: scaleX(0); } }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #1E3A8A;
-  border-radius: 5px;
-  transition: background 0.3s ease;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #F97316;
-}
-
-/* Animation for elements when they come into view */
-@keyframes slideInFromLeft {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideInFromRight {
-  0% {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes fadeInUp {
-  0% {
-    transform: translateY(50px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.slide-in-left {
-  animation: slideInFromLeft 0.6s ease-out;
-}
-
-.slide-in-right {
-  animation: slideInFromRight 0.6s ease-out;
-}
-
-.fade-in-up {
-  animation: fadeInUp 0.6s ease-out;
+@media (prefers-reduced-motion: reduce) {
+  *, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }

@@ -1,13 +1,49 @@
 from django.urls import path
+
 from . import views
 
 urlpatterns = [
-    path('request-ride/', views.request_ride, name='request_ride'),
-    path('rides/', views.get_rides, name='get_rides'),
-    path('rides/pending/', views.get_pending_rides, name='get_pending_rides'),
-    path('rides/<int:ride_id>/', views.get_ride_detail, name='get_ride_detail'),
-    path('rides/<int:ride_id>/accept/', views.accept_ride, name='accept_ride'),
-    path('rides/<int:ride_id>/complete/', views.complete_ride, name='complete_ride'),
-    path('rides/<int:ride_id>/cancel/', views.cancel_ride, name='cancel_ride'),
-    path('search-locations/', views.search_locations, name='search_locations'),
+    path('health/', views.health),
+
+    path('auth/register/', views.register),
+    path('auth/login/', views.login),
+    path('auth/demo/', views.demo_login),
+    path('auth/logout/', views.logout),
+    path('me/', views.me),
+    path('places/', views.places),
+    path('places/<int:place_id>/', views.place_detail),
+
+    path('search-locations/', views.search_locations),
+    path('reverse-location/', views.reverse_location),
+    path('nearby-drivers/', views.nearby_drivers),
+    path('estimate/', views.estimate),
+    path('directions/', views.directions),
+
+    path('request-ride/', views.request_ride),
+    path('promo/', views.check_promo),
+    path('rides/', views.my_rides),
+    path('rides/active/', views.active_ride),
+    path('rides/<int:ride_id>/', views.ride_detail),
+    path('rides/<int:ride_id>/accept/', views.accept_ride),
+    path('rides/<int:ride_id>/decline/', views.decline_ride),
+    path('rides/<int:ride_id>/arrive/', views.arrive_ride),
+    path('rides/<int:ride_id>/start/', views.start_ride),
+    path('rides/<int:ride_id>/complete/', views.complete_ride),
+    path('rides/<int:ride_id>/cancel/', views.cancel_ride),
+    path('rides/<int:ride_id>/rate/', views.rate_ride),
+    path('rides/<int:ride_id>/messages/', views.messages),
+    path('rides/<int:ride_id>/sos/', views.sos),
+    path('track/<uuid:token>/', views.track),
+
+    path('driver/online/', views.driver_online),
+    path('driver/location/', views.driver_location),
+    path('driver/offers/', views.driver_offers),
+    path('driver/earnings/', views.driver_earnings),
+
+    path('wallet/', views.wallet),
+    path('wallet/top-up/', views.top_up),
+
+    path('ops/overview/', views.ops_overview),
+    path('ops/drivers/<int:driver_id>/verify/', views.ops_verify_driver),
+    path('ops/alerts/<int:alert_id>/resolve/', views.ops_resolve_alert),
 ]

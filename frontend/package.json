@@ -8,13 +8,13 @@
     "metrics": "node metrics-server.js"
   },
   "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
     "@fortawesome/fontawesome-svg-core": "^6.5.0",
-    "@fortawesome/free-brands-svg-icons": "^7.2.0",
     "@fortawesome/free-solid-svg-icons": "^6.5.0",
     "@fortawesome/react-fontawesome": "^0.2.0",
     "axios": "^1.6.0",
     "express": "^4.18.2",
-    "framer-motion": "^10.16.0",
+    "leaflet": "^1.9.4",
     "mqtt": "^5.15.1",
     "prom-client": "^15.0.0",
     "react": "^18.2.0",
