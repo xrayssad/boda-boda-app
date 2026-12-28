@@ -180,7 +180,7 @@ function Planner({ plan, pickup, setPickup, dropoff, setDropoff, quote, setQuote
           <fieldset className="space-y-1.5">
             <legend className="sr-only">{t('Ride type', 'Aina ya usafiri')}</legend>
             {quote.options.map((o) => (
-              <label key={o.vehicle_type} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 focus-within:outline focus-within:outline-[3px] focus-within:outline-[#276ef1] ${vehicle === o.vehicle_type ? 'border-ink' : 'border-transparent hover:bg-fill'}`}>
+              <label key={o.vehicle_type} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 focus-within:outline focus-within:outline-[3px] focus-within:outline-[#1d4fa8] ${vehicle === o.vehicle_type ? 'border-ink' : 'border-transparent hover:bg-fill'}`}>
                 <input type="radio" name="vehicle" className="sr-only" checked={vehicle === o.vehicle_type} onChange={() => setVehicle(o.vehicle_type)} />
                 <Vehicle type={o.vehicle_type} className="h-10 w-16 shrink-0" />
                 <span className="min-w-0 flex-1">
@@ -207,7 +207,7 @@ function Planner({ plan, pickup, setPickup, dropoff, setDropoff, quote, setQuote
               </select>
               <button type="button" className="btn-light" onClick={() => (promo ? setPromo(null) : setModal('promo'))}><FontAwesomeIcon icon={faTag} />{promo ? `${promo.code} ×` : t('Promo', 'Punguzo')}</button>
             </div>
-            <button className="btn-dark min-h-[56px] w-full text-lg" disabled={busy || !chosen}>
+            <button className="btn-sun min-h-[56px] w-full text-lg" disabled={busy || !chosen}>
               {later ? t('Schedule', 'Panga') : t('Request', 'Agiza')} {t(...VEHICLES[vehicle].name)}
             </button>
           </div>
@@ -270,7 +270,7 @@ function LiveRide({ ride, onChange, onDone }) {
       {driver && ride.pin && (
         <div className="flex items-center justify-between rounded-xl bg-ink px-5 py-4 text-white">
           <span className="max-w-[20ch] font-medium">{t('Give this PIN to your driver to start', 'Mpe dereva PIN hii ili kuanza safari')}</span>
-          <span className="text-3xl font-bold tracking-[.18em]">{ride.pin}</span>
+          <span className="text-3xl font-bold tracking-[.18em] text-sun">{ride.pin}</span>
         </div>
       )}
       {driver && (
@@ -329,7 +329,7 @@ function RateRide({ ride, onDone }) {
         <legend className="mb-2 text-lg font-bold">{t(`How was your trip with ${ride.driver.name.split(' ')[0]}?`, `Safari na ${ride.driver.name.split(' ')[0]} ilikuwaje?`)}</legend>
         <div className="flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" aria-pressed={stars === n} aria-label={t(`${n} stars`, `Nyota ${n}`)} onClick={() => setStars(n)} className={`grid h-14 w-14 place-items-center text-4xl ${n <= stars ? 'text-ink' : 'text-line hover:text-[#bbb]'}`}><FontAwesomeIcon icon={faStar} /></button>
+            <button key={n} type="button" aria-pressed={stars === n} aria-label={t(`${n} stars`, `Nyota ${n}`)} onClick={() => setStars(n)} className={`grid h-14 w-14 place-items-center text-4xl ${n <= stars ? 'text-sun' : 'text-line hover:text-[#bbb]'}`}><FontAwesomeIcon icon={faStar} /></button>
           ))}
         </div>
       </fieldset>

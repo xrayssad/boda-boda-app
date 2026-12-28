@@ -47,7 +47,7 @@ export default function Ops() {
       <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
         <div>
           <MapView className="h-[420px] overflow-hidden rounded-xl" vehicles={vehicles} scrollZoom={false} label={t('Drivers online', 'Madereva hewani')} />
-          <p className="mt-2 text-sm text-mute">{t('White: free. Black: on a ride.', 'Nyeupe: yuko huru. Nyeusi: ana safari.')}</p>
+          <p className="mt-2 text-sm text-mute">{t('White: free. Yellow: on a ride.', 'Nyeupe: yuko huru. Njano: ana safari.')}</p>
         </div>
         <div className="space-y-10">
           <DayBars days={data.days} caption={t('Fares, last 14 days', 'Nauli, siku 14 zilizopita')} format={(d) => `${money(d.amount)}, ${d.rides} ${t('rides', 'safari')}`}

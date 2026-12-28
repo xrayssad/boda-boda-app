@@ -8,7 +8,7 @@ export function Logo({ dark = true }) {
   return (
     <span className="flex items-center gap-2.5">
       <img src="/images/logo-192.png" alt="" width="34" height="34" />
-      <span className={`text-[22px] font-bold tracking-tight ${dark ? 'text-white' : ''}`}>TwendeGo</span>
+      <span className={`font-display text-[21px] font-extrabold tracking-tight [font-stretch:112%] ${dark ? 'text-white' : ''}`}>TwendeGo</span>
     </span>
   );
 }
@@ -41,7 +41,7 @@ export function TopBar() {
         <Link to={user ? homeFor(user) : '/'} aria-label="TwendeGo"><Logo /></Link>
         <nav className="order-last -mx-1 flex w-full gap-1 overflow-x-auto pb-2 md:order-none md:mx-0 md:w-auto md:pb-0">
           {tabs.map(([to, en, sw]) => (
-            <NavLink key={to} to={to} className={({ isActive }) => `rounded-full px-3.5 py-2 font-medium ${isActive ? 'bg-white text-ink' : 'hover:bg-white/15'}`}>
+            <NavLink key={to} to={to} className={({ isActive }) => `rounded-full px-3.5 py-2 font-medium ${isActive ? 'bg-sun text-ink' : 'hover:bg-white/15'}`}>
               {t(en, sw)}
             </NavLink>
           ))}
@@ -54,7 +54,7 @@ export function TopBar() {
           ) : (
             <>
               <Link to="/login" className="flex min-h-[40px] items-center rounded-full px-3 font-medium hover:bg-white/15">{t('Log in', 'Ingia')}</Link>
-              <Link to="/signup" className="hidden min-h-[40px] items-center rounded-full bg-white px-4 font-medium text-ink hover:bg-line sm:flex">{t('Sign up', 'Jisajili')}</Link>
+              <Link to="/signup" className="hidden min-h-[40px] items-center rounded-full bg-sun px-4 font-semibold text-ink hover:bg-[#ffc533] sm:flex">{t('Sign up', 'Jisajili')}</Link>
             </>
           )}
         </div>
@@ -141,7 +141,7 @@ export function DayBars({ days, format, dayLabel, caption }) {
       <div className="flex h-40 items-end border-b border-line" aria-hidden="true">
         {days.map((day, i) => (
           <div key={day.date} onMouseEnter={() => setActive(i)} onClick={() => setActive(i)} className="flex h-full flex-1 items-end justify-center">
-            <div className={`w-full max-w-[24px] rounded-t ${i === shown ? 'bg-brand' : 'bg-[#8d9cc4]'}`}
+            <div className={`w-full max-w-[24px] rounded-t ${i === shown ? 'bg-brand' : 'bg-[#a9bce0]'}`}
               style={{ height: `${(day.amount / max) * 100}%`, marginInline: 2 }} />
           </div>
         ))}

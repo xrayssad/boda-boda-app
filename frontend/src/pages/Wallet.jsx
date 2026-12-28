@@ -32,7 +32,7 @@ export default function Wallet() {
       {!data ? <Spinner label={t('Loading…', 'Inapakia…')} /> : (
         <>
           <div className="flex flex-wrap items-end justify-between gap-5 rounded-2xl bg-ink p-7 text-white">
-            <div><p className="text-[#c9c9c9]">{t('Balance', 'Salio')}</p><p className="text-5xl font-bold tracking-tight">{money(data.balance).replace('TSh -', '−TSh ')}</p></div>
+            <div><p className="text-[#c5d0e6]">{t('Balance', 'Salio')}</p><p className="text-5xl font-bold tracking-tight">{money(data.balance).replace('TSh -', '−TSh ')}</p></div>
             {data.can_top_up && <button type="button" className="btn bg-white text-ink hover:bg-line" onClick={() => setOpen(true)}>{t('Top up', 'Ongeza salio')}</button>}
           </div>
           {user.role === 'driver' && <p className="mt-4 text-mute">{t('You keep cash fares in hand, so the commission on them comes out of this wallet.', 'Nauli ya taslimu unabaki nayo, hivyo kamisheni yake hukatwa kwenye wallet hii.')}</p>}

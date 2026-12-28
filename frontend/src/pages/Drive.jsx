@@ -150,7 +150,7 @@ export default function Drive() {
           )}
           {demo && (
             <label className="mt-6 flex min-h-[44px] cursor-pointer items-center gap-3 border-t border-line pt-4 text-sm">
-              <input type="checkbox" className="h-5 w-5 accent-black" checked={simulate} onChange={(e) => setSimulate(e.target.checked)} />
+              <input type="checkbox" className="h-5 w-5 accent-ink" checked={simulate} onChange={(e) => setSimulate(e.target.checked)} />
               {t('Demo driving: move along the route without GPS', 'Uendeshaji wa mfano: sogea kwenye njia bila GPS')}
             </label>
           )}

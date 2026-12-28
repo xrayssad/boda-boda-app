@@ -8,6 +8,7 @@
     "metrics": "node metrics-server.js"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
     "@fontsource-variable/hanken-grotesk": "^6.0.1",
     "@fortawesome/fontawesome-svg-core": "^6.5.0",
     "@fortawesome/free-solid-svg-icons": "^6.5.0",

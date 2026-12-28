@@ -3,17 +3,18 @@ module.exports = {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      fontFamily: { sans: ['"Hanken Grotesk Variable"', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['"Hanken Grotesk Variable"', 'system-ui', 'sans-serif'], display: ['"Archivo Variable"', 'Arial', 'sans-serif'] },
       colors: {
-        ink: '#000000',
-        mute: '#5e5e5e',
-        line: '#e2e2e2',
-        fill: '#f3f3f3',
-        go: '#0b7a3e',
+        ink: '#0b1b40', // logo navy
+        sun: '#ffb703', // boda vests and the road line,
+        mute: '#525e78',
+        line: '#d8dfec',
+        fill: '#eef2f9',
+        go: '#0b7247',
         stop: '#c5221f',
-        brand: '#12306f',
+        brand: '#1d4fa8',
       },
-      boxShadow: { float: '0 4px 16px rgba(0,0,0,.14)' },
+      boxShadow: { float: '0 4px 16px rgba(11,27,64,.18)' },
     },
   },
   plugins: [],

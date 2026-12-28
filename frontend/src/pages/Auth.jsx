@@ -32,7 +32,8 @@ export default function Auth({ mode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <TopBar />
-      <main className="mx-auto w-full max-w-[400px] flex-1 px-4 py-12">
+      <div className="grid flex-1 lg:grid-cols-2">
+      <main className="mx-auto w-full max-w-[400px] px-4 py-12">
         <h1 className="mb-6 text-3xl font-bold tracking-tight">{signup ? t('Create your account', 'Fungua akaunti') : t('Welcome back', 'Karibu tena')}</h1>
         {signup && (
           <div className="mb-5 grid grid-cols-2 rounded-lg bg-fill p-1" role="group" aria-label={t('Account type', 'Aina ya akaunti')}>
@@ -67,7 +68,7 @@ export default function Auth({ mode }) {
           <Field label={t('Password', 'Nenosiri')} type="password" autoComplete={signup ? 'new-password' : 'current-password'} required
             hint={signup ? t('At least 8 characters, not a common password.', 'Angalau herufi 8, lisiwe la kawaida.') : ''} {...bind('password')} />
           {error && <p role="alert" className="rounded-lg bg-[#fdecea] px-4 py-3 font-medium text-stop">{error}</p>}
-          <button className="btn-dark w-full" disabled={busy}>{signup ? t('Create account', 'Fungua akaunti') : t('Log in', 'Ingia')}</button>
+          <button className="btn-sun w-full" disabled={busy}>{signup ? t('Create account', 'Fungua akaunti') : t('Log in', 'Ingia')}</button>
         </form>
         <p className="mt-5 text-mute">
           {signup ? t('Already have an account?', 'Una akaunti tayari?') : t('New to TwendeGo?', 'Mgeni TwendeGo?')}{' '}
@@ -84,6 +85,8 @@ export default function Auth({ mode }) {
           </div>
         )}
       </main>
+      <img src={role === 'driver' && signup ? '/images/slide2.avif' : '/images/photos/boda.webp'} alt="" className="hidden h-full max-h-[calc(100vh-64px)] w-full object-cover lg:sticky lg:top-0 lg:block" />
+      </div>
     </div>
   );
 }
