@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { api } from '../lib/api';
 import { homeFor, useApp } from '../lib/app';
 import { VEHICLES } from '../lib/format';
+import { WarningCircleIcon } from '../components/icons';
 import { Field, TopBar } from '../components/ui';
 
 export default function Auth({ mode }) {
@@ -33,13 +34,13 @@ export default function Auth({ mode }) {
     <div className="flex min-h-screen flex-col">
       <TopBar />
       <div className="grid flex-1 lg:grid-cols-2">
-      <main className="mx-auto w-full max-w-[400px] px-4 py-12">
-        <h1 className="mb-6 text-3xl font-bold tracking-tight">{signup ? t('Create your account', 'Fungua akaunti') : t('Welcome back', 'Karibu tena')}</h1>
+      <main className="mx-auto w-full max-w-[400px] px-4 py-8 md:py-12">
+        <h1 className="title mb-6">{signup ? t('Create your account', 'Fungua akaunti') : t('Welcome back', 'Karibu tena')}</h1>
         {signup && (
-          <div className="mb-5 grid grid-cols-2 rounded-lg bg-fill p-1" role="group" aria-label={t('Account type', 'Aina ya akaunti')}>
+          <div className="mb-5 grid grid-cols-2 gap-2" role="group" aria-label={t('Account type', 'Aina ya akaunti')}>
             {[['customer', t('I need rides', 'Nahitaji usafiri')], ['driver', t('I want to drive', 'Nataka kuendesha')]].map(([key, name]) => (
               <button key={key} type="button" aria-pressed={role === key} onClick={() => setRole(key)}
-                className={`min-h-[44px] rounded-md font-semibold ${role === key ? 'bg-white shadow-sm' : 'text-mute'}`}>{name}</button>
+                className={`min-h-[48px] rounded border-2 px-2 font-bold ${role === key ? 'border-brand bg-raised' : 'border-line text-mute hover:text-snow'}`}>{name}</button>
             ))}
           </div>
         )}
@@ -52,7 +53,7 @@ export default function Auth({ mode }) {
               {role === 'driver' && (
                 <>
                   <div>
-                    <label htmlFor="vehicle" className="mb-1.5 block font-medium">{t('Vehicle type', 'Aina ya chombo')}</label>
+                    <label htmlFor="vehicle" className="mb-2 block font-bold">{t('Vehicle type', 'Aina ya chombo')}</label>
                     <select id="vehicle" className="field" {...bind('vehicle_type')}>
                       {['boda', 'bajaji', 'car', 'xl'].map((v) => <option key={v} value={v}>{t(...VEHICLES[v].name)}</option>)}
                     </select>
@@ -67,19 +68,19 @@ export default function Auth({ mode }) {
           )}
           <Field label={t('Password', 'Nenosiri')} type="password" autoComplete={signup ? 'new-password' : 'current-password'} required
             hint={signup ? t('At least 8 characters, not a common password.', 'Angalau herufi 8, lisiwe la kawaida.') : ''} {...bind('password')} />
-          {error && <p role="alert" className="rounded-lg bg-[#fdecea] px-4 py-3 font-medium text-stop">{error}</p>}
-          <button className="btn-sun w-full" disabled={busy}>{signup ? t('Create account', 'Fungua akaunti') : t('Log in', 'Ingia')}</button>
+          {error && <p role="alert" className="notice font-bold text-bad"><WarningCircleIcon weight="fill" className="shrink-0" aria-hidden="true" />{error}</p>}
+          <button className="btn-main min-h-[56px] w-full text-lg" disabled={busy}>{signup ? t('Create account', 'Fungua akaunti') : t('Log in', 'Ingia')}</button>
         </form>
         <p className="mt-5 text-mute">
           {signup ? t('Already have an account?', 'Una akaunti tayari?') : t('New to TwendeGo?', 'Mgeni TwendeGo?')}{' '}
-          <Link className="link text-ink" to={signup ? '/login' : '/signup'} state={state}>{signup ? t('Log in', 'Ingia') : t('Create an account', 'Fungua akaunti')}</Link>
+          <Link className="link text-snow" to={signup ? '/login' : '/signup'} state={state}>{signup ? t('Log in', 'Ingia') : t('Create an account', 'Fungua akaunti')}</Link>
         </p>
         {demo && !signup && (
           <div className="mt-8 border-t border-line pt-6">
-            <p className="mb-3 font-medium">{t('Try a demo account', 'Jaribu akaunti ya mfano')}</p>
+            <p className="mb-3 font-bold">{t('Try a demo account', 'Jaribu akaunti ya mfano')}</p>
             <div className="grid grid-cols-3 gap-2">
               {[['customer', t('Customer', 'Mteja')], ['driver', t('Driver', 'Dereva')], ['admin', t('Operations', 'Usimamizi')]].map(([key, name]) => (
-                <button key={key} type="button" className="btn-light !px-2" disabled={busy} onClick={() => run(() => api.post('/auth/demo/', { role: key }))}>{name}</button>
+                <button key={key} type="button" className="btn-quiet !px-2" disabled={busy} onClick={() => run(() => api.post('/auth/demo/', { role: key }))}>{name}</button>
               ))}
             </div>
           </div>

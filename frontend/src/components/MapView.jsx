@@ -6,7 +6,7 @@ import Vehicle from './Vehicle';
 import { DODOMA } from '../lib/format';
 
 const artCache = {};
-const art = (type) => (artCache[type] ||= renderToStaticMarkup(<Vehicle type={type} className="" />));
+const art = (type) => (artCache[type] ||= renderToStaticMarkup(<Vehicle type={type} className="" weight="fill" />));
 
 const icon = (html, size, className = '') => L.divIcon({ html, className: `map-pin ${className}`, iconSize: [size, size] });
 
@@ -18,9 +18,8 @@ function pointIcon(kind, name) {
 }
 
 function vehicleIcon({ type, mine, off, busy }) {
-  const paint = mine || busy ? 'style="--accent:#0b1b40;--hub:#ffb703"' : '';
   const state = `${mine ? 'is-mine' : ''} ${off ? 'is-off' : ''} ${busy ? 'is-busy' : ''}`;
-  return icon(`<span class="map-car ${state}" ${paint}>${art(type)}</span>`, mine ? 46 : 34, 'gliding');
+  return icon(`<span class="map-car ${state}">${art(type)}</span>`, mine ? 46 : 34, 'gliding');
 }
 
 /**
@@ -77,8 +76,8 @@ export default function MapView({
     layers.current.route?.remove();
     layers.current.route = route?.length > 1
       ? L.layerGroup([
-        L.polyline(route, { color: '#fff', weight: 9, interactive: false }),
-        L.polyline(route, { color: '#1d4fa8', weight: 5, interactive: false }),
+        L.polyline(route, { className: 'map-route-edge', weight: 9, interactive: false }),
+        L.polyline(route, { className: 'map-route', weight: 5, interactive: false }),
       ]).addTo(map.current)
       : null;
   }, [route]);
