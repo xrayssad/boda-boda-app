@@ -1,0 +1,2072 @@
+{
+ "uid": "twendego-fleet",
+ "title": "TwendeGo fleet report",
+ "timezone": "Africa/Dar_es_Salaam",
+ "schemaVersion": 39,
+ "refresh": "30s",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "editable": true,
+ "tags": [
+  "twendego"
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "ds",
+    "label": "Data source",
+    "type": "datasource",
+    "query": "prometheus",
+    "current": {}
+   },
+   {
+    "name": "day",
+    "label": "Day",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds}"
+    },
+    "query": {
+     "query": "label_values(twendego_day_passenger_trips, date)",
+     "refId": "day"
+    },
+    "definition": "label_values(twendego_day_passenger_trips, date)",
+    "refresh": 2,
+    "sort": 2
+   },
+   {
+    "name": "plate",
+    "label": "Plate",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds}"
+    },
+    "query": {
+     "query": "label_values(twendego_vehicle_status, plate)",
+     "refId": "plate"
+    },
+    "definition": "label_values(twendego_vehicle_status, plate)",
+    "refresh": 2,
+    "sort": 1,
+    "multi": true,
+    "includeAll": true,
+    "allValue": ".*",
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "type": "row",
+   "title": "Now",
+   "collapsed": false,
+   "panels": [],
+   "id": 1,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "API",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "up{job=\"twendego\"}",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#FF5A5F",
+        "value": null
+       },
+       {
+        "color": "#2FB170",
+        "value": 1
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "DOWN",
+         "color": "#FF5A5F"
+        },
+        "1": {
+         "text": "UP",
+         "color": "#2FB170"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 2,
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "On a ride",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "count(twendego_vehicle_status == 2) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#FF6B00",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 3,
+   "gridPos": {
+    "x": 4,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Available",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "count(twendego_vehicle_status == 1) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#2FB170",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 4,
+   "gridPos": {
+    "x": 8,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Offline",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "count(twendego_vehicle_status == 0) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 5,
+   "gridPos": {
+    "x": 12,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Customers waiting",
+   "description": "Requests no driver has accepted yet, including rides scheduled for later.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "twendego_rides_live{status=\"pending\"}",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 6,
+   "gridPos": {
+    "x": 16,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Open SOS alerts",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "twendego_sos_open",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#2FB170",
+        "value": null
+       },
+       {
+        "color": "#FF5A5F",
+        "value": 1
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 7,
+   "gridPos": {
+    "x": 20,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "table",
+   "title": "Vehicle status",
+   "description": "Rating is the average over the last 31 days.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_status{plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_rating{plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_located_timestamp_seconds{plate=~\"$plate\"}) * 1000",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "driver": 0,
+       "plate": 1,
+       "vehicle_type": 2,
+       "Value #A": 3,
+       "Value #B": 4,
+       "Value #C": 5
+      },
+      "renameByName": {
+       "driver": "Driver",
+       "plate": "Plate",
+       "vehicle_type": "Type",
+       "Value #A": "Status",
+       "Value #B": "Rating",
+       "Value #C": "Last position"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "custom": {
+      "minWidth": 70,
+      "align": "auto",
+      "filterable": true,
+      "footer": {
+       "reducers": []
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Status"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "Offline",
+            "color": "#A3A09B",
+            "index": 0
+           },
+           "1": {
+            "text": "Available",
+            "color": "#2FB170",
+            "index": 1
+           },
+           "2": {
+            "text": "On a ride",
+            "color": "#FF6B00",
+            "index": 2
+           },
+           "3": {
+            "text": "Needs approval",
+            "color": "#F7F5F2",
+            "index": 3
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Rating"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Last position"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dateTimeFromNow"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Status",
+      "desc": true
+     }
+    ]
+   },
+   "id": 8,
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 14,
+    "h": 9
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Vehicles on the road",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum(twendego_vehicle_status == bool 2)",
+     "instant": false,
+     "range": true,
+     "format": "time_series",
+     "legendFormat": "On a ride"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum(twendego_vehicle_status == bool 1)",
+     "instant": false,
+     "range": true,
+     "format": "time_series",
+     "legendFormat": "Available"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "decimals": 0,
+     "min": 0,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "On a ride"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#FF6B00"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Available"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#2FB170"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "id": 9,
+   "gridPos": {
+    "x": 14,
+    "y": 5,
+    "w": 10,
+    "h": 9
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "row",
+   "title": "Report for $day",
+   "collapsed": false,
+   "panels": [],
+   "id": 10,
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 24,
+    "h": 1
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Passenger trips",
+   "description": "Completed bookings, not a head count. Follows the plate filter.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum(twendego_vehicle_day_passenger_trips{date=\"$day\",plate=~\"$plate\"}) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#FF6B00",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 11,
+   "gridPos": {
+    "x": 0,
+    "y": 15,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Parcels",
+   "description": "Follows the plate filter.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum(twendego_vehicle_day_parcels{date=\"$day\",plate=~\"$plate\"}) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 12,
+   "gridPos": {
+    "x": 4,
+    "y": 15,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Distance",
+   "description": "Booked route distance, without the drive to the pickup. Follows the plate filter.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum(twendego_vehicle_day_distance_km{date=\"$day\",plate=~\"$plate\"}) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: km",
+     "decimals": 1,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 13,
+   "gridPos": {
+    "x": 7,
+    "y": 15,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Fares (TSh)",
+   "description": "Follows the plate filter.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum(twendego_vehicle_day_fares_tzs{date=\"$day\",plate=~\"$plate\"}) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 14,
+   "gridPos": {
+    "x": 11,
+    "y": 15,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Company share (TSh)",
+   "description": "Fares minus driver pay. Promo discounts are already taken out. Follows the plate filter.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "(sum(twendego_vehicle_day_fares_tzs{date=\"$day\",plate=~\"$plate\"}) - sum(twendego_vehicle_day_driver_pay_tzs{date=\"$day\",plate=~\"$plate\"})) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 15,
+   "gridPos": {
+    "x": 15,
+    "y": 15,
+    "w": 5,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Cancelled",
+   "description": "All vehicles. Requests made that day that were cancelled.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "twendego_day_cancelled{date=\"$day\"}",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 16,
+   "gridPos": {
+    "x": 20,
+    "y": 15,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "table",
+   "title": "Each vehicle on $day",
+   "description": "Vehicles with at least one completed trip.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_passenger_trips{date=\"$day\",plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_parcels{date=\"$day\",plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_distance_km{date=\"$day\",plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_fares_tzs{date=\"$day\",plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_driver_pay_tzs{date=\"$day\",plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_tips_tzs{date=\"$day\",plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "driver": 0,
+       "plate": 1,
+       "vehicle_type": 2,
+       "Value #A": 3,
+       "Value #B": 4,
+       "Value #C": 5,
+       "Value #D": 6,
+       "Value #E": 7,
+       "Value #F": 8
+      },
+      "renameByName": {
+       "driver": "Driver",
+       "plate": "Plate",
+       "vehicle_type": "Type",
+       "Value #A": "Trips",
+       "Value #B": "Parcels",
+       "Value #C": "Km",
+       "Value #D": "Fares (TSh)",
+       "Value #E": "Driver pay (TSh)",
+       "Value #F": "Tips (TSh)"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "custom": {
+      "minWidth": 70,
+      "align": "auto",
+      "filterable": true,
+      "footer": {
+       "reducers": [
+        "sum"
+       ]
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Km"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Fares (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Driver pay (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tips (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Trips",
+      "desc": true
+     }
+    ]
+   },
+   "id": 17,
+   "gridPos": {
+    "x": 0,
+    "y": 19,
+    "w": 24,
+    "h": 10
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "row",
+   "title": "Last 31 days",
+   "collapsed": false,
+   "panels": [],
+   "id": 18,
+   "gridPos": {
+    "x": 0,
+    "y": 29,
+    "w": 24,
+    "h": 1
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "barchart",
+   "title": "Passenger trips per day",
+   "description": "All vehicles.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_passenger_trips)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "date": 0,
+       "Value": 1
+      },
+      "renameByName": {
+       "Value": "Passenger trips per day",
+       "date": "Date"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "fields": {},
+      "sort": [
+       {
+        "field": "Date"
+       }
+      ]
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#FF6B00"
+     },
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "xField": "Date",
+    "showValue": "never",
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "xTickLabelSpacing": 100,
+    "barWidth": 0.8,
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "id": 19,
+   "gridPos": {
+    "x": 0,
+    "y": 30,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "barchart",
+   "title": "Km per day",
+   "description": "All vehicles.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_distance_km)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "date": 0,
+       "Value": 1
+      },
+      "renameByName": {
+       "Value": "Km per day",
+       "date": "Date"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "fields": {},
+      "sort": [
+       {
+        "field": "Date"
+       }
+      ]
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: km",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#A3A09B"
+     },
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "xField": "Date",
+    "showValue": "never",
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "xTickLabelSpacing": 100,
+    "barWidth": 0.8,
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "id": 20,
+   "gridPos": {
+    "x": 8,
+    "y": 30,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "barchart",
+   "title": "Fares per day (TSh)",
+   "description": "All vehicles.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_fares_tzs)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "date": 0,
+       "Value": 1
+      },
+      "renameByName": {
+       "Value": "Fares per day (TSh)",
+       "date": "Date"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "fields": {},
+      "sort": [
+       {
+        "field": "Date"
+       }
+      ]
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#A3A09B"
+     },
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "xField": "Date",
+    "showValue": "never",
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "xTickLabelSpacing": 100,
+    "barWidth": 0.8,
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "id": 21,
+   "gridPos": {
+    "x": 16,
+    "y": 30,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "table",
+   "title": "Each vehicle, last 31 days",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_passenger_trips{plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_parcels{plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_distance_km{plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_fares_tzs{plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_driver_pay_tzs{plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_tips_tzs{plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "driver": 0,
+       "plate": 1,
+       "vehicle_type": 2,
+       "Value #A": 3,
+       "Value #B": 4,
+       "Value #C": 5,
+       "Value #D": 6,
+       "Value #E": 7,
+       "Value #F": 8
+      },
+      "renameByName": {
+       "driver": "Driver",
+       "plate": "Plate",
+       "vehicle_type": "Type",
+       "Value #A": "Trips",
+       "Value #B": "Parcels",
+       "Value #C": "Km",
+       "Value #D": "Fares (TSh)",
+       "Value #E": "Driver pay (TSh)",
+       "Value #F": "Tips (TSh)"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "custom": {
+      "minWidth": 70,
+      "align": "auto",
+      "filterable": true,
+      "footer": {
+       "reducers": [
+        "sum"
+       ]
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Km"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Fares (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Driver pay (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tips (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Trips",
+      "desc": true
+     }
+    ]
+   },
+   "id": 22,
+   "gridPos": {
+    "x": 0,
+    "y": 38,
+    "w": 24,
+    "h": 11
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "table",
+   "title": "Company totals per day",
+   "description": "All vehicles. Waiting time is the average from request to the driver arriving, without scheduled rides.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_requests)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_cancelled)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_passenger_trips)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_parcels)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_distance_km)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_fares_tzs)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_driver_pay_tzs)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "H",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (date) (twendego_day_pickup_wait_minutes)",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "date": 0,
+       "Value #A": 1,
+       "Value #B": 2,
+       "Value #C": 3,
+       "Value #D": 4,
+       "Value #E": 5,
+       "Value #F": 6,
+       "Value #G": 7,
+       "Value #H": 8
+      },
+      "renameByName": {
+       "date": "Date",
+       "Value #A": "Requests",
+       "Value #B": "Cancelled",
+       "Value #C": "Trips",
+       "Value #D": "Parcels",
+       "Value #E": "Km",
+       "Value #F": "Fares (TSh)",
+       "Value #G": "Driver pay (TSh)",
+       "Value #H": "Wait (min)"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "custom": {
+      "minWidth": 70,
+      "align": "auto",
+      "filterable": true,
+      "footer": {
+       "reducers": []
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Km"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Wait (min)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Fares (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Driver pay (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Date",
+      "desc": true
+     }
+    ]
+   },
+   "id": 23,
+   "gridPos": {
+    "x": 0,
+    "y": 49,
+    "w": 24,
+    "h": 12
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  }
+ ]
+}
