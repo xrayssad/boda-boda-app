@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faStar } from '@fortawesome/free-solid-svg-icons';
 import { ArrowsDownUpIcon, BriefcaseIcon, CalendarBlankIcon, HouseIcon, LightningIcon, MapPinIcon, StarIcon, TagIcon } from '../components/icons';
 import MapView from '../components/MapView';
 import PlaceInput from '../components/PlaceInput';
@@ -247,9 +245,9 @@ function LiveRide({ ride, onChange, onDone }) {
   if (status === 'cancelled') {
     return (
       <>
-        <h1 className="text-[28px] font-bold tracking-tight">{t('Ride cancelled', 'Safari imeghairiwa')}</h1>
+        <h1 className="title">{t('Ride cancelled', 'Safari imeghairiwa')}</h1>
         <p className="mb-6 mt-2 text-mute">{t('You were not charged.', 'Hujakatwa pesa yoyote.')}</p>
-        <button type="button" className="btn-dark w-full" onClick={onDone}>{t('Book another ride', 'Agiza safari nyingine')}</button>
+        <button type="button" className="btn-main w-full" onClick={onDone}>{t('Book another ride', 'Agiza safari nyingine')}</button>
       </>
     );
   }
@@ -264,41 +262,41 @@ function LiveRide({ ride, onChange, onDone }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 aria-live="polite" className="text-[28px] font-bold leading-tight tracking-tight">{heading}</h1>
+        <h1 aria-live="polite" className="title">{heading}</h1>
         {status === 'pending' && (
           <>
-            <div className="searching mt-4 overflow-hidden rounded bg-fill" />
+            <div className="searching mt-4 overflow-hidden rounded" />
             <p className="mt-3 text-mute">{t('We are asking drivers near your pickup.', 'Tunawauliza madereva walio karibu na unapoanzia.')}</p>
           </>
         )}
       </div>
-      {driver && ride.pin && (
-        <div className="flex items-center justify-between rounded-xl bg-ink px-5 py-4 text-white">
-          <span className="max-w-[20ch] font-medium">{t('Give this PIN to your driver to start', 'Mpe dereva PIN hii ili kuanza safari')}</span>
-          <span className="text-3xl font-bold tracking-[.18em] text-sun">{ride.pin}</span>
-        </div>
-      )}
       {driver && (
         <>
-          <div className="flex items-center gap-4">
-            <Vehicle type={driver.vehicle_type} className="h-14 w-20 shrink-0" />
+          <div className="flex items-start gap-4 border-t border-line pt-4">
+            <Vehicle type={driver.vehicle_type} className="mt-1 h-8 w-8 shrink-0" />
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold">{driver.name}</p>
-              <p className="text-sm"><Rating value={driver.rating} /> <span className="text-mute">({driver.trips} {t('trips', 'safari')})</span></p>
+              <p className="font-bold">{driver.name}</p>
+              <p className="flex flex-wrap items-center gap-x-1.5 text-sm"><Rating value={driver.rating} /> <span className="text-mute">({driver.trips} {t('trips', 'safari')})</span></p>
             </div>
-            <div className="text-right"><p className="text-lg font-bold">{driver.plate}</p><p className="text-sm text-mute">{driver.vehicle_model}</p></div>
+            <div className="text-right"><p className="figures whitespace-nowrap text-2xl font-extrabold leading-7">{driver.plate}</p><p className="text-sm text-mute">{driver.vehicle_model}</p></div>
           </div>
+          {ride.pin && (
+            <div className="notice items-center justify-between">
+              <span className="max-w-[22ch]">{t('Give this PIN to your driver to start', 'Mpe dereva PIN hii ili kuanza safari')}</span>
+              <span className="figures text-3xl font-extrabold tracking-[.15em]">{ride.pin}</span>
+            </div>
+          )}
           <TripActions ride={ride} other={driver} />
         </>
       )}
       <div className="border-t border-line pt-5"><Stops ride={ride} /></div>
-      <div className="flex justify-between border-t border-line pt-4"><span>{t(...PAYMENTS[ride.payment_method])}</span><b>{money(ride.fare)}</b></div>
-      {ride.pin && <button type="button" className="btn-light w-full text-stop" onClick={() => setAsking(true)}>{t('Cancel ride', 'Ghairi safari')}</button>}
+      <div className="flex items-baseline justify-between border-t border-line pt-4"><span>{t(...PAYMENTS[ride.payment_method])}</span><b className="figures text-lg">{money(ride.fare)}</b></div>
+      {ride.pin && <button type="button" className="btn-quiet w-full !text-bad" onClick={() => setAsking(true)}>{t('Cancel ride', 'Ghairi safari')}</button>}
       <Modal open={asking} onClose={() => setAsking(false)} title={t('Cancel this ride?', 'Ughairi safari hii?')}>
         <p className="mb-5 text-mute">{driver ? t(`${driver.name} is already on the way to you.`, `${driver.name} tayari anakuja kwako.`) : t('We will stop looking for a driver.', 'Tutaacha kutafuta dereva.')}</p>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="btn-light" onClick={() => setAsking(false)}>{t('Keep ride', 'Endelea na safari')}</button>
-          <button type="button" className="btn-stop" onClick={cancel}>{t('Cancel ride', 'Ghairi safari')}</button>
+          <button type="button" className="btn-quiet" onClick={() => setAsking(false)}>{t('Keep ride', 'Endelea na safari')}</button>
+          <button type="button" className="btn-danger" onClick={cancel}>{t('Cancel ride', 'Ghairi safari')}</button>
         </div>
       </Modal>
     </div>
@@ -326,15 +324,15 @@ function RateRide({ ride, onDone }) {
   return (
     <form onSubmit={submit} className="space-y-6">
       <div>
-        <h1 className="text-[28px] font-bold tracking-tight">{t('You have arrived', 'Umefika')}</h1>
-        <p className="mt-2 text-4xl font-bold tracking-tight">{money(ride.fare)}</p>
+        <h1 className="title">{t('You have arrived', 'Umefika')}</h1>
+        <p className="figures mt-2 text-[44px] font-extrabold leading-tight tracking-tight">{money(ride.fare)}</p>
         <p className="mt-1 text-mute">{ride.payment_method === 'cash' ? t('Pay the driver in cash', 'Mlipe dereva pesa taslimu') : t('Paid with', 'Imelipwa kwa')} {ride.payment_method !== 'cash' && t(...PAYMENTS[ride.payment_method])}</p>
       </div>
       <fieldset>
         <legend className="mb-2 text-lg font-bold">{t(`How was your trip with ${ride.driver.name.split(' ')[0]}?`, `Safari na ${ride.driver.name.split(' ')[0]} ilikuwaje?`)}</legend>
         <div className="flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" aria-pressed={stars === n} aria-label={t(`${n} stars`, `Nyota ${n}`)} onClick={() => setStars(n)} className={`grid h-14 w-14 place-items-center text-4xl ${n <= stars ? 'text-sun' : 'text-line hover:text-[#bbb]'}`}><FontAwesomeIcon icon={faStar} /></button>
+            <button key={n} type="button" aria-pressed={stars === n} aria-label={t(`${n} stars`, `Nyota ${n}`)} onClick={() => setStars(n)} className={`grid h-14 w-14 place-items-center rounded ${n <= stars ? 'text-brand' : 'text-mute hover:text-snow'}`}><StarIcon size={36} weight={n <= stars ? 'fill' : 'bold'} aria-hidden="true" /></button>
           ))}
         </div>
       </fieldset>
@@ -343,14 +341,14 @@ function RateRide({ ride, onDone }) {
         <legend className="mb-2 font-medium">{t('Tip from your wallet', 'Bakshishi kutoka wallet')} <span className="font-normal text-mute">({money(user.balance)})</span></legend>
         <div className="grid grid-cols-4 gap-2">
           {[0, 500, 1000, 2000].map((amount) => (
-            <button key={amount} type="button" disabled={amount > user.balance} aria-pressed={tip === amount} onClick={() => setTip(amount)} className={`btn !px-1 ${tip === amount ? 'bg-ink text-white' : 'bg-fill hover:bg-line'}`}>{amount ? amount.toLocaleString() : t('None', 'Hapana')}</button>
+            <button key={amount} type="button" disabled={amount > user.balance} aria-pressed={tip === amount} onClick={() => setTip(amount)} className={`btn figures !border-2 !px-1 ${tip === amount ? '!border-brand bg-raised' : 'bg-raised enabled:hover:bg-line'}`}>{amount ? amount.toLocaleString() : t('None', 'Hapana')}</button>
           ))}
         </div>
       </fieldset>
       <div className="grid gap-2">
-        <button className="btn-dark" disabled={!stars || busy}>{t('Send rating', 'Tuma maoni')}</button>
-        <button type="button" className="btn-light" onClick={onDone}>{t('Skip', 'Ruka')}</button>
-        <Link to="/activity" className="link mt-2 text-center">{t('View receipt', 'Ona risiti')}</Link>
+        <button className="btn-main min-h-[56px]" disabled={!stars || busy}>{t('Send rating', 'Tuma maoni')}</button>
+        <button type="button" className="btn-quiet" onClick={onDone}>{t('Skip', 'Ruka')}</button>
+        <Link to="/activity" className="link flex min-h-[48px] items-center justify-center">{t('View receipt', 'Ona risiti')}</Link>
       </div>
     </form>
   );
