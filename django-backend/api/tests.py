@@ -165,3 +165,46 @@ class RideFlowTests(TestCase):
     def test_surge_steps(self):
         self.assertEqual([pricing.surge_from(*pair) for pair in ((2, 0), (3, 3), (4, 2), (9, 3), (3, 9))],
                          [1.0, 1.2, 1.4, 1.6, 1.0])
+
+
+@patch.dict('os.environ', {'MQTT_DISABLED': '1'})
+class MetricsTests(TestCase):
+    def read(self, token='secret'):
+        return self.client.get('/metrics', headers={'Authorization': f'Bearer {token}'})
+
+    def test_needs_the_token(self):
+        self.assertEqual(self.read('').status_code, 404)  # none configured
+        with override_settings(METRICS_TOKEN='secret'):
+            self.assertEqual(self.client.get('/metrics').status_code, 404)
+            self.assertEqual(self.read('wrong').status_code, 404)
+            self.assertEqual(self.read().status_code, 200)
+
+    @override_settings(METRICS_TOKEN='secret')
+    def test_daily_figures_per_vehicle(self):
+        customer = User.objects.create_user('c')
+        driver = Driver.objects.create(user=User.objects.create_user('d', first_name='Juma'), plate='MC 1 AAA',
+                                       vehicle_model='Boxer', is_verified=True, is_online=True)
+        # 23:30 UTC is already the next day in Dar es Salaam.
+        end = (timezone.now() - timedelta(days=3)).replace(hour=23, minute=30)
+        date = timezone.localdate(end).isoformat()
+
+        def ride(**extra):
+            return RideRequest.objects.create(**{
+                'customer': customer, 'driver': driver, 'status': 'completed', 'distance_km': 4.5,
+                'estimated_cost': 3000, 'driver_earnings': 2550, 'started_at': end - timedelta(minutes=12),
+                'completed_at': end, **extra})
+        ride(rating=4)
+        ride(rating=5)
+        ride(vehicle_type='parcel')
+        ride(status='cancelled')
+        ride(completed_at=end - timedelta(days=60))
+        ride(status='in_progress', completed_at=None)
+        text = self.read().content.decode()
+        who = 'driver="Juma",plate="MC 1 AAA",vehicle_type="boda"'
+        for name, value in [('passenger_trips', 2.0), ('parcels', 1.0), ('distance_km', 13.5), ('trip_minutes', 36.0),
+                            ('fares_tzs', 9000.0), ('driver_pay_tzs', 7650.0)]:
+            self.assertIn(f'twendego_vehicle_day_{name}{{date="{date}",{who}}} {value}', text)
+            self.assertIn(f'twendego_day_{name}{{date="{date}"}} {value}', text)
+        self.assertIn(f'twendego_vehicle_status{{{who}}} 2.0', text)
+        self.assertIn(f'twendego_vehicle_rating{{{who}}} 4.5', text)
+        self.assertIn('twendego_rides_live{status="in_progress"} 1.0', text)

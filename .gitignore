@@ -13,6 +13,9 @@ mosquitto/data/
 mosquitto/log/
 *.db
 
+# Shared secret between the API and Prometheus
+monitoring/prometheus/metrics_token
+
 # Backups
 *.bak
 

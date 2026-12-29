@@ -35,6 +35,27 @@ Presenting alone? Leave the driver offline: a demo driver accepts in about 5 sec
 
 English and Swahili throughout. Works on phone and desktop.
 
+## Reports: Prometheus and Grafana
+
+```bash
+./start_demo.sh                                          # creates the metrics token on first run
+docker compose -f docker-compose.monitoring.yml up -d    # in another terminal
+```
+
+Open http://localhost:3000 (admin / admin, or set `GRAFANA_PASSWORD` first) and choose **TwendeGo fleet report**.
+
+- **Now:** status of every vehicle, live rides, open SOS alerts.
+- **One day:** choose a date for trips, parcels, km, fares and pay per vehicle.
+- **Last 31 days:** daily totals and totals per vehicle.
+
+To save a table for a report: panel menu (⋮), **Inspect**, **Data**, open **Data options**, turn on
+**Apply panel transformations** (without it you get one column only), then **Download CSV**.
+
+Figures come from completed rides in the database. Trips are bookings, not a head count, and km is the booked route
+without the drive to the pickup. `/metrics` names drivers and their pay, so it answers only with `METRICS_TOKEN`.
+On a server, set `METRICS_TOKEN` on the API, put the same value in `monitoring/prometheus/metrics_token`, and change
+the target in `monitoring/prometheus/prometheus.yml`.
+
 ## How it works
 
 - **Prices cannot be tampered with.** `/api/estimate/` stores a quote; booking sends only the quote's id.

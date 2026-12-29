@@ -148,14 +148,8 @@ CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').sp
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Prometheus metrics
-#INSTALLED_APPS.append('django_prometheus')
-
-MIDDLEWARE = [
-##    'django_prometheus.middleware.PrometheusBeforeMiddleware',
-] + MIDDLEWARE + [
-##    'django_prometheus.middleware.PrometheusAfterMiddleware',
-]
+# Prometheus reads /metrics with this token. Without one the page does not exist.
+METRICS_TOKEN = os.environ.get('METRICS_TOKEN', '')
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.TokenAuthentication'],

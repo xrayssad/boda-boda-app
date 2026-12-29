@@ -4,6 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 WEB_PORT="${WEB_PORT:-5180}"
 PY="$PWD/django-backend/venv/bin/python"
+TOKEN_FILE=monitoring/prometheus/metrics_token
+[ -s "$TOKEN_FILE" ] || python3 -c 'import secrets; print(secrets.token_urlsafe(32), end="")' > "$TOKEN_FILE"
+export METRICS_TOKEN="$(cat "$TOKEN_FILE")"
 export MQTT_BROKER="${MQTT_BROKER:-localhost}" DEMO_MODE=true
 
 if [ ! -x "$PY" ]; then
