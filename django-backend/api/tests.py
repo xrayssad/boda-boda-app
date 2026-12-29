@@ -175,8 +175,8 @@ class MetricsTests(TestCase):
     def test_needs_the_token(self):
         self.assertEqual(self.read('').status_code, 404)  # none configured
         with override_settings(METRICS_TOKEN='secret'):
-            self.assertEqual(self.client.get('/metrics').status_code, 404)
-            self.assertEqual(self.read('wrong').status_code, 404)
+            self.assertEqual(self.client.get('/metrics').status_code, 401)
+            self.assertEqual(self.read('wrong').status_code, 401)
             self.assertEqual(self.read().status_code, 200)
 
     @override_settings(METRICS_TOKEN='secret')

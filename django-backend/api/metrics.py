@@ -119,6 +119,9 @@ def build():
 def metrics(request):
     token = settings.METRICS_TOKEN
     given = request.headers.get('Authorization', '')
-    if not token or not compare_digest(given.encode(), f'Bearer {token}'.encode()):
+    if not token:
         return HttpResponseNotFound()
+    if not compare_digest(given.encode(), f'Bearer {token}'.encode()):
+        # Grafana Cloud sends the token only after it has been asked for one.
+        return HttpResponse(status=401, headers={'WWW-Authenticate': 'Bearer'})
     return HttpResponse(generate_latest(build()), content_type=CONTENT_TYPE_LATEST)

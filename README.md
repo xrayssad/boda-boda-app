@@ -53,8 +53,10 @@ To save a table for a report: panel menu (⋮), **Inspect**, **Data**, open **Da
 
 Figures come from completed rides in the database. Trips are bookings, not a head count, and km is the booked route
 without the drive to the pickup. `/metrics` names drivers and their pay, so it answers only with `METRICS_TOKEN`.
-On a server, set `METRICS_TOKEN` on the API, put the same value in `monitoring/prometheus/metrics_token`, and change
-the target in `monitoring/prometheus/prometheus.yml`.
+
+**Online, with Grafana Cloud:** set `METRICS_TOKEN` on the API server, add a *Metrics Endpoint* scrape job named `twendego`
+for `https://<your API>/metrics` with that token as Bearer, then import `monitoring/grafana/dashboards/twendego-fleet.json`.
+Driver names, plates and pay are then stored with Grafana.
 
 ## How it works
 
