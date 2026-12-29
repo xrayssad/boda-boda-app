@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCalendar } from '@fortawesome/free-solid-svg-icons';
+import { CalendarBlankIcon, InfoIcon, PowerIcon } from '../components/icons';
 import MapView from '../components/MapView';
 import Vehicle from '../components/Vehicle';
 import { Stops, TripActions, rideTopic } from '../components/TripBits';
@@ -122,10 +121,10 @@ export default function Drive() {
   const shown = ride || offer;
 
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="screen">
       <TopBar />
       <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
-        <main className="relative z-10 max-h-[62%] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-float md:max-h-none md:w-[440px] md:shrink-0 md:rounded-none md:p-7">
+        <main className={`sheet md:max-h-none ${offer ? 'max-h-[80%]' : 'max-h-[68%]'}`}>
           {finished ? (
             <Finished ride={finished} onNext={() => setFinished(null)} />
           ) : ride ? (
@@ -134,23 +133,23 @@ export default function Drive() {
             <Offer key={offer.id} offer={offer} busy={busy} onAccept={accept} onDecline={decline} waiting={board.offers.length - 1} />
           ) : (
             <div>
-              <h1 className="text-[28px] font-bold tracking-tight">{online ? t('You are online', 'Uko hewani') : t('You are offline', 'Hauko hewani')}</h1>
+              <h1 className="title flex items-center gap-3"><PowerIcon size={32} weight={online ? 'fill' : 'bold'} className={`shrink-0 ${online ? 'text-ok' : 'text-mute'}`} aria-hidden="true" />{online ? t('You are online', 'Uko hewani') : t('You are offline', 'Hauko hewani')}</h1>
               {!me.is_verified ? (
-                <p className="mt-3 rounded-lg bg-[#fff3d6] px-4 py-3">{t('We are checking your details. You can go online once your account is approved.', 'Tunahakiki taarifa zako. Utaweza kuingia hewani akaunti ikikubaliwa.')}</p>
+                <p className="notice mt-3"><InfoIcon className="shrink-0" aria-hidden="true" />{t('We are checking your details. You can go online once your account is approved.', 'Tunahakiki taarifa zako. Utaweza kuingia hewani akaunti ikikubaliwa.')}</p>
               ) : (
                 <p className="mt-2 text-mute">{online ? t('Ride requests near you will appear here.', 'Maombi ya safari yaliyo karibu yataonekana hapa.') : t('Go online to receive ride requests.', 'Ingia hewani upokee maombi ya safari.')}</p>
               )}
-              {online && <div className="searching mt-5 overflow-hidden rounded bg-fill" />}
-              <button type="button" onClick={toggle} disabled={busy || !me.is_verified} className={`mt-6 min-h-[56px] w-full text-lg ${online ? 'btn-light' : 'btn-go'}`}>{online ? t('Go offline', 'Toka hewani') : t('Go online', 'Ingia hewani')}</button>
+              {online && <div className="searching mt-5 overflow-hidden rounded" />}
+              <button type="button" onClick={toggle} disabled={busy || !me.is_verified} className={`mt-6 min-h-[56px] w-full text-lg ${online ? 'btn-quiet' : 'btn-main'}`}>{online ? t('Go offline', 'Toka hewani') : t('Go online', 'Ingia hewani')}</button>
               <div className="mt-6 flex items-center gap-4 border-t border-line pt-5">
-                <Vehicle type={me.vehicle_type} className="h-12 w-[72px]" />
-                <div><p className="font-bold">{me.plate}</p><p className="text-sm text-mute">{me.vehicle_model}</p></div>
+                <Vehicle type={me.vehicle_type} className="h-8 w-8" />
+                <div><p className="figures text-lg font-extrabold">{me.plate}</p><p className="text-sm text-mute">{me.vehicle_model}</p></div>
               </div>
             </div>
           )}
           {demo && (
-            <label className="mt-6 flex min-h-[44px] cursor-pointer items-center gap-3 border-t border-line pt-4 text-sm">
-              <input type="checkbox" className="h-5 w-5 accent-ink" checked={simulate} onChange={(e) => setSimulate(e.target.checked)} />
+            <label className="mt-6 flex min-h-[48px] cursor-pointer items-center gap-3 border-t border-line pt-4 text-sm">
+              <input type="checkbox" className="h-5 w-5 shrink-0 accent-brand" checked={simulate} onChange={(e) => setSimulate(e.target.checked)} />
               {t('Demo driving: move along the route without GPS', 'Uendeshaji wa mfano: sogea kwenye njia bila GPS')}
             </label>
           )}
@@ -173,22 +172,22 @@ function Offer({ offer, busy, onAccept, onDecline, waiting }) {
   }, [offer.id, onDecline]);
   return (
     <div className="space-y-5">
-      <div className="h-1.5 overflow-hidden rounded bg-fill"><div className="countdown h-full bg-ink" style={{ '--seconds': `${OFFER_SECONDS}s` }} /></div>
+      <div className="h-1.5 overflow-hidden rounded bg-line"><div className="countdown h-full bg-snow" style={{ '--seconds': `${OFFER_SECONDS}s` }} /></div>
       <div role="alert">
-        <p className="font-medium">{t(...VEHICLES[offer.vehicle_type].name)} {t('for', 'kwa')} {offer.customer.name}</p>
-        <h1 className="text-5xl font-bold tracking-tight">{money(offer.fare)}</h1>
-        <p className="mt-1.5 text-mute">{t(...PAYMENTS[offer.payment_method])}{offer.surge > 1 && `, ${offer.surge}x`}</p>
+        <p className="font-bold">{t(...VEHICLES[offer.vehicle_type].name)} {t('for', 'kwa')} {offer.customer.name}</p>
+        <h1 className="figures text-[48px] font-extrabold leading-tight tracking-tight">{money(offer.fare)}</h1>
+        <p className="text-mute">{t(...PAYMENTS[offer.payment_method])}{offer.surge > 1 && `, ${offer.surge}x`}</p>
       </div>
-      <dl className="grid grid-cols-2 gap-2">
-        <div className="rounded-lg bg-fill p-3.5"><dt className="text-sm text-mute">{t('To pickup', 'Hadi kwa mteja')}</dt><dd className="font-bold">{offer.away_km} km, {offer.away_min} {t('min', 'dk')}</dd></div>
-        <div className="rounded-lg bg-fill p-3.5"><dt className="text-sm text-mute">{t('Trip', 'Safari')}</dt><dd className="font-bold">{offer.distance_km} km, {offer.duration_min} {t('min', 'dk')}</dd></div>
+      <dl className="grid grid-cols-2 divide-x divide-line border-y border-line py-3">
+        <div className="pr-3"><dt className="text-sm text-mute">{t('To pickup', 'Hadi kwa mteja')}</dt><dd className="figures text-xl font-extrabold">{offer.away_km} km, {offer.away_min} {t('min', 'dk')}</dd></div>
+        <div className="pl-4"><dt className="text-sm text-mute">{t('Trip', 'Safari')}</dt><dd className="figures text-xl font-extrabold">{offer.distance_km} km, {offer.duration_min} {t('min', 'dk')}</dd></div>
       </dl>
       <Stops ride={offer} />
-      {offer.scheduled_for && <p><FontAwesomeIcon icon={faCalendar} /> {t('Scheduled ride', 'Safari iliyopangwa')}</p>}
-      {offer.note && <p className="rounded-lg bg-fill px-4 py-3">{offer.note}</p>}
-      <div className="grid grid-cols-[1fr_2fr] gap-2">
-        <button type="button" className="btn-light min-h-[56px]" disabled={busy} onClick={() => onDecline(offer.id)}>{t('Decline', 'Kataa')}</button>
-        <button type="button" className="btn-go min-h-[56px] text-lg" disabled={busy} onClick={() => onAccept(offer.id)}>{t('Accept', 'Kubali')}</button>
+      {offer.scheduled_for && <p className="flex items-center gap-2 font-bold"><CalendarBlankIcon size={20} aria-hidden="true" /> {t('Scheduled ride', 'Safari iliyopangwa')}</p>}
+      {offer.note && <p className="rounded bg-raised px-4 py-3">{offer.note}</p>}
+      <div className="sticky -bottom-4 -mx-4 grid grid-cols-[1fr_2fr] gap-2 border-t border-line bg-surface px-4 py-3 md:-bottom-6 md:-mx-6 md:px-6">
+        <button type="button" className="btn-quiet min-h-[56px]" disabled={busy} onClick={() => onDecline(offer.id)}>{t('Decline', 'Kataa')}</button>
+        <button type="button" className="btn-main min-h-[64px] text-xl" disabled={busy} onClick={() => onAccept(offer.id)}>{t('Accept', 'Kubali')}</button>
       </div>
       {waiting > 0 && <p className="text-center text-sm text-mute">{t(`${waiting} more waiting`, `Mengine ${waiting} yanasubiri`)}</p>}
     </div>
@@ -208,28 +207,28 @@ function Trip({ ride, busy, step, onDrop }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 aria-live="polite" className="text-[28px] font-bold leading-tight tracking-tight">{heading}</h1>
+        <h1 aria-live="polite" className="title">{heading}</h1>
         {ride.status !== 'arrived' && eta && <p className="mt-1 text-mute">{t(`About ${eta} min away`, `Takriban dakika ${eta}`)}</p>}
       </div>
-      {ride.status === 'accepted' && <button type="button" className="btn-dark min-h-[56px] w-full text-lg" disabled={busy} onClick={() => step('arrive')}>{t('I have arrived', 'Nimefika')}</button>}
+      {ride.status === 'accepted' && <button type="button" className="btn-main min-h-[56px] w-full text-lg" disabled={busy} onClick={() => step('arrive')}>{t('I have arrived', 'Nimefika')}</button>}
       {ride.status === 'arrived' && (
         <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (!await step('start', { pin })) setPin(''); }}>
-          <input className="field text-center text-2xl font-bold tracking-[.3em]" inputMode="numeric" pattern="\d{4}" maxLength={4} required autoFocus autoComplete="off" aria-label={t('Customer PIN', 'PIN ya mteja')} placeholder="0000" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
-          <button className="btn-go min-h-[56px] shrink-0" disabled={busy || pin.length < 4}>{t('Start trip', 'Anza safari')}</button>
+          <input className="field text-center figures text-2xl font-extrabold tracking-[.3em]" inputMode="numeric" pattern="\d{4}" maxLength={4} required autoFocus autoComplete="off" aria-label={t('Customer PIN', 'PIN ya mteja')} placeholder="0000" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+          <button className="btn-main min-h-[56px] shrink-0" disabled={busy || pin.length < 4}>{t('Start trip', 'Anza safari')}</button>
         </form>
       )}
-      {ride.status === 'in_progress' && <button type="button" className="btn-go min-h-[56px] w-full text-lg" disabled={busy} onClick={() => step('complete')}>{t('Complete trip', 'Maliza safari')}</button>}
+      {ride.status === 'in_progress' && <button type="button" className="btn-main min-h-[56px] w-full text-lg" disabled={busy} onClick={() => step('complete')}>{t('Complete trip', 'Maliza safari')}</button>}
       <TripActions ride={ride} other={ride.customer} />
-      {ride.recipient && <p className="rounded-lg bg-fill px-4 py-3">{t('Deliver to', 'Mpelekee')} <b>{ride.recipient.name}</b>, <a className="link" href={`tel:${ride.recipient.phone}`}>{ride.recipient.phone}</a></p>}
-      {ride.note && <p className="rounded-lg bg-fill px-4 py-3">{ride.note}</p>}
+      {ride.recipient && <p className="rounded bg-raised px-4 py-3">{t('Deliver to', 'Mpelekee')} <b>{ride.recipient.name}</b>, <a className="link" href={`tel:${ride.recipient.phone}`}>{ride.recipient.phone}</a></p>}
+      {ride.note && <p className="rounded bg-raised px-4 py-3">{ride.note}</p>}
       <div className="border-t border-line pt-5"><Stops ride={ride} /></div>
-      <div className="flex justify-between border-t border-line pt-4"><span>{t(...PAYMENTS[ride.payment_method])}</span><b>{money(ride.fare)}</b></div>
-      {ride.status !== 'in_progress' && <button type="button" className="btn-light w-full text-stop" onClick={() => setAsking(true)}>{t('Cancel ride', 'Ghairi safari')}</button>}
+      <div className="flex items-baseline justify-between border-t border-line pt-4"><span>{t(...PAYMENTS[ride.payment_method])}</span><b className="figures text-lg">{money(ride.fare)}</b></div>
+      {ride.status !== 'in_progress' && <button type="button" className="btn-quiet w-full !text-bad" onClick={() => setAsking(true)}>{t('Cancel ride', 'Ghairi safari')}</button>}
       <Modal open={asking} onClose={() => setAsking(false)} title={t('Cancel this ride?', 'Ughairi safari hii?')}>
         <p className="mb-5 text-mute">{t('We will look for another driver for this customer.', 'Tutamtafutia mteja huyu dereva mwingine.')}</p>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="btn-light" onClick={() => setAsking(false)}>{t('Keep ride', 'Endelea na safari')}</button>
-          <button type="button" className="btn-stop" onClick={onDrop}>{t('Cancel ride', 'Ghairi safari')}</button>
+          <button type="button" className="btn-quiet" onClick={() => setAsking(false)}>{t('Keep ride', 'Endelea na safari')}</button>
+          <button type="button" className="btn-danger" onClick={onDrop}>{t('Cancel ride', 'Ghairi safari')}</button>
         </div>
       </Modal>
     </div>
@@ -240,11 +239,11 @@ function Finished({ ride, onNext }) {
   const { t } = useApp();
   return (
     <div>
-      <h1 className="text-[28px] font-bold tracking-tight">{t('Trip complete', 'Safari imekamilika')}</h1>
+      <h1 className="title">{t('Trip complete', 'Safari imekamilika')}</h1>
       <p className="mt-5 text-mute">{t('You earned', 'Umepata')}</p>
-      <p className="text-5xl font-bold tracking-tight">{money(ride.driver_earnings)}</p>
-      {ride.payment_method === 'cash' && <p className="mt-5 rounded-xl bg-ink px-5 py-4 text-lg text-white">{t('Collect in cash:', 'Pokea taslimu:')} <b>{money(ride.fare)}</b></p>}
-      <button type="button" className="btn-dark mt-6 min-h-[56px] w-full" onClick={onNext}>{t('Find next ride', 'Tafuta safari nyingine')}</button>
+      <p className="figures text-[48px] font-extrabold leading-tight tracking-tight">{money(ride.driver_earnings)}</p>
+      {ride.payment_method === 'cash' && <p className="mt-5 rounded bg-raised px-4 py-4 text-lg">{t('Collect in cash:', 'Pokea taslimu:')} <b>{money(ride.fare)}</b></p>}
+      <button type="button" className="btn-main mt-6 min-h-[56px] w-full" onClick={onNext}>{t('Find next ride', 'Tafuta safari nyingine')}</button>
     </div>
   );
 }
