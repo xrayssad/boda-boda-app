@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBriefcase, faHouse, faLocationArrow, faLocationDot, faStar } from '@fortawesome/free-solid-svg-icons';
+import { BriefcaseIcon, HouseIcon, MapPinIcon, NavigationArrowIcon, StarIcon } from './icons';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app';
 import { DODOMA, locate } from '../lib/format';
 
-const SAVED_ICON = { Home: faHouse, Work: faBriefcase };
+const SAVED_ICON = { Home: HouseIcon, Work: BriefcaseIcon };
 
 /** Type-ahead place search. `value` is a chosen {name, lat, lon} or null. */
 export default function PlaceInput({ label, placeholder, value, onChange, kind, near = DODOMA, saved = [], withGps, autoFocus }) {
@@ -36,8 +35,8 @@ export default function PlaceInput({ label, placeholder, value, onChange, kind, 
   }, [text, open, near.lat, near.lon]);
 
   const options = [
-    ...(typed.current && text ? [] : saved.map((p) => ({ ...p, title: p.label === 'Home' ? t('Home', 'Nyumbani') : p.label === 'Work' ? t('Work', 'Kazini') : p.label, address: p.name, icon: SAVED_ICON[p.label] || faStar }))),
-    ...results.map((p) => ({ ...p, title: p.name, icon: faLocationDot })),
+    ...(typed.current && text ? [] : saved.map((p) => ({ ...p, title: p.label === 'Home' ? t('Home', 'Nyumbani') : p.label === 'Work' ? t('Work', 'Kazini') : p.label, address: p.name, icon: SAVED_ICON[p.label] || StarIcon }))),
+    ...results.map((p) => ({ ...p, title: p.name, icon: MapPinIcon })),
   ];
 
   const choose = (place) => {
@@ -75,7 +74,7 @@ export default function PlaceInput({ label, placeholder, value, onChange, kind, 
   return (
     <div className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setOpen(false); if (value) setText(value.name); } }}>
       <label htmlFor={id} className="sr-only">{label}</label>
-      <span aria-hidden="true" className={`absolute left-4 top-1/2 z-10 h-3 w-3 -translate-y-1/2 border-[3px] border-ink bg-white ${kind === 'pickup' ? 'rounded-full' : ''}`} />
+      <span aria-hidden="true" className={`absolute left-4 top-1/2 z-20 -translate-y-1/2 ${kind === 'pickup' ? 'stop-dot' : 'stop-square'}`} />
       <input id={id} className={`field pl-11 ${withGps ? 'pr-12' : ''}`} placeholder={locating ? t('Finding you…', 'Tunatafuta ulipo…') : placeholder}
         value={text} autoComplete="off" autoFocus={autoFocus}
         role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-activedescendant={cursor >= 0 ? `${id}-${cursor}` : undefined}
@@ -84,18 +83,18 @@ export default function PlaceInput({ label, placeholder, value, onChange, kind, 
         onKeyDown={onKeyDown} />
       {withGps && (
         <button type="button" onClick={useGps} disabled={locating} aria-label={t('Use my current location', 'Tumia mahali nilipo')} title={t('Use my current location', 'Tumia mahali nilipo')}
-          className={`absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-lg hover:bg-line ${locating ? 'pulse' : ''}`}>
-          <FontAwesomeIcon icon={faLocationArrow} />
+          className={`absolute right-0 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded hover:bg-line ${locating ? 'pulse' : ''}`}>
+          <NavigationArrowIcon />
         </button>
       )}
       {open && options.length > 0 && (
-        <ul id={`${id}-list`} role="listbox" aria-label={label} className="absolute inset-x-0 top-full z-[1100] mt-1 max-h-80 overflow-y-auto rounded-xl bg-white py-2 shadow-float">
+        <ul id={`${id}-list`} role="listbox" aria-label={label} className="absolute inset-x-0 top-full z-[1100] mt-1 max-h-80 overflow-y-auto rounded border border-line bg-raised">
           {options.map((place, i) => (
             <li key={`${place.title}-${place.lat}-${i}`} id={`${id}-${i}`} role="option" aria-selected={i === cursor}
               onMouseDown={(e) => e.preventDefault()} onClick={() => choose(place)} onMouseEnter={() => setCursor(i)}
-              className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 ${i === cursor ? 'bg-fill' : ''}`}>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-fill"><FontAwesomeIcon icon={place.icon} className="text-sm" /></span>
-              <span className="min-w-0"><span className="block truncate font-medium">{place.title}</span><span className="block truncate text-sm text-mute">{place.address}</span></span>
+              className={`flex cursor-pointer items-center gap-4 px-4 py-2.5 ${i === cursor ? 'bg-line' : ''}`}>
+              <place.icon className="shrink-0 text-mute" aria-hidden="true" />
+              <span className="min-w-0"><span className="block truncate font-bold">{place.title}</span><span className="block truncate text-sm text-mute">{place.address}</span></span>
             </li>
           ))}
         </ul>

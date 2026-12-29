@@ -3,49 +3,87 @@
 @tailwind utilities;
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-white font-sans text-ink antialiased; }
-  h1, h2 { @apply font-display; font-stretch: 114%; text-wrap: balance; }
-  :focus-visible { outline: 3px solid #1d4fa8; outline-offset: 2px; }
-  dialog::backdrop { background: rgba(11, 27, 64, .6); }
+  html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
+  body { @apply bg-night font-sans font-medium text-snow antialiased; }
+  h1, h2 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid theme('colors.snow'); outline-offset: 2px; }
+  dialog::backdrop { background: theme('colors.night / 75%'); }
 }
 
 @layer components {
-  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-line disabled:text-[#64708a]; }
-  .btn-dark { @apply btn bg-ink text-white hover:bg-[#1b3166]; }
-  .btn-light { @apply btn bg-fill text-ink hover:bg-line; }
-  .btn-sun { @apply btn bg-sun text-ink hover:bg-[#ffc533]; }
-  .btn-go { @apply btn bg-go text-white hover:bg-[#085a38]; }
-  .btn-stop { @apply btn bg-stop text-white hover:bg-[#a01b19]; }
-  .field { @apply min-h-[48px] w-full rounded-lg border-2 border-transparent bg-fill px-3.5 text-base placeholder:text-mute focus:border-ink focus:bg-white focus:outline-none; }
-  .panel { @apply rounded-xl border border-line bg-white; }
-  .link { @apply font-medium underline underline-offset-4 decoration-1 hover:decoration-2; }
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded border border-transparent px-5 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-mute; }
+  /* One per screen: the main action. */
+  .btn-main, .btn-sun, .btn-go { @apply btn bg-brand text-night enabled:hover:bg-brand-press enabled:active:bg-brand-press; }
+  .btn-solid, .btn-dark { @apply btn bg-snow text-night enabled:hover:bg-mute enabled:active:bg-mute; }
+  .btn-quiet, .btn-light { @apply btn bg-raised text-snow hover:bg-line active:bg-line; }
+  .btn-danger, .btn-stop { @apply btn bg-bad text-night; }
+  a.btn-main { @apply hover:bg-brand-press active:bg-brand-press; }
+  .field { @apply min-h-[48px] w-full rounded border border-mute bg-raised px-3.5 text-base text-snow placeholder:text-mute focus:border-brand focus:outline focus:outline-1 focus:-outline-offset-1 focus:outline-brand disabled:border-line disabled:bg-transparent disabled:text-mute; }
+  .link { @apply font-bold underline underline-offset-4 decoration-1 hover:decoration-2; }
+  .notice { @apply flex items-start gap-3 rounded bg-raised px-4 py-3; }
+  .title { @apply text-[28px] font-extrabold leading-tight tracking-tight; }
+  .figures { font-variant-numeric: tabular-nums; }
+
+  /* A sheet over the map on phones, a side panel from 768px. */
+  .screen { height: 100dvh; padding-bottom: var(--tabs, 0px); @apply flex flex-col; }
+  .sheet { @apply relative z-10 -mt-4 w-full overflow-y-auto rounded-t-sheet border-t border-line bg-surface p-4 md:mt-0 md:max-h-none md:w-[440px] md:shrink-0 md:rounded-none md:border-r md:border-t-0 md:p-6; }
 }
 
-/* Map: a quiet grey street map so routes and vehicles carry the colour */
-.leaflet-container { font: inherit; background: #eceae6; }
-.leaflet-tile-pane { filter: saturate(.35) contrast(.9) brightness(1.06); }
-.leaflet-container .leaflet-control-attribution { font-size: 10px; }
-.leaflet-control-zoom a { color: #0b1b40 !important; }
+/* Phones keep the sections within thumb reach; screens leave room for the bar. */
+@media (max-width: 767px) {
+  :root:has(.tabbar) { --tabs: calc(64px + env(safe-area-inset-bottom)); }
+  .tabbar { position: fixed; inset: auto 0 0; z-index: 30; height: var(--tabs); padding-bottom: env(safe-area-inset-bottom); }
+}
+
+/* The TwendeGo route: a round pickup and a square destination on one solid orange line. */
+.stop-dot, .stop-square { display: block; width: 12px; height: 12px; background: theme('colors.brand.DEFAULT'); }
+.stop-dot { border-radius: 50%; }
+.route-line { position: absolute; width: 3px; background: theme('colors.brand.DEFAULT'); transition: background-color .2s; }
+.route-line.is-ahead { background: theme('colors.mute'); }
+.route-fields { @apply relative rounded border border-mute bg-raised; }
+.route-fields .field { min-height: 52px; background: transparent; border-color: transparent; }
+.route-fields .field:focus { border-color: theme('colors.brand.DEFAULT'); }
+.route-fields > :nth-child(2) { border-top: 1px solid theme('colors.line'); }
+.route-fields > .route-line { left: 20.5px; top: 26px; bottom: 26px; z-index: 10; pointer-events: none; }
+
+/* Map: the same street tiles, darkened, so the route and vehicles carry the colour */
+.leaflet-container { font: inherit; background: theme('colors.night'); }
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.15) brightness(.8) contrast(.9); }
+.leaflet-container .leaflet-control-attribution { font-size: 10px; background: theme('colors.night / 80%'); color: theme('colors.mute'); }
+.leaflet-container .leaflet-control-attribution a { color: theme('colors.snow'); }
+.leaflet-touch .leaflet-control-zoom, .leaflet-control-zoom { border: 1px solid theme('colors.line') !important; border-radius: 8px; overflow: hidden; box-shadow: none; }
+.leaflet-container .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 48px; background: theme('colors.surface'); color: theme('colors.snow'); border-color: theme('colors.line'); }
+.leaflet-container .leaflet-control-zoom a:hover { background: theme('colors.raised'); }
+.map-route { stroke: theme('colors.brand.DEFAULT'); }
+.map-route-edge { stroke: theme('colors.night'); }
 .map-pin { display: grid; place-items: center; }
-.map-dot, .map-square { width: 16px; height: 16px; background: #0b1b40; border: 5px solid #0b1b40; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.4); }
-.map-dot { border-radius: 50%; background: #fff; }
-.map-square { background: #fff; }
-.map-tag { position: absolute; bottom: 24px; left: 50%; max-width: 170px; transform: translateX(-50%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; padding: 5px 10px; border-radius: 6px; font-weight: 600; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-.map-car { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #0b1b40; box-shadow: 0 1px 6px rgba(0,0,0,.35); }
-.map-car svg { width: 24px; height: 24px; }
-.map-car.is-mine { width: 46px; height: 46px; background: #ffb703; box-shadow: 0 0 0 3px #0b1b40, 0 3px 10px rgba(11,27,64,.4); }
-.map-car.is-mine svg { width: 32px; height: 32px; }
+.map-dot, .map-square { width: 18px; height: 18px; background: theme('colors.brand.DEFAULT'); border: 3px solid theme('colors.night'); }
+.map-dot { border-radius: 50%; }
+.map-tag { position: absolute; bottom: 26px; left: 50%; max-width: 170px; transform: translateX(-50%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: theme('colors.raised'); color: theme('colors.snow'); border: 1px solid theme('colors.line'); padding: 4px 8px; border-radius: 8px; font-weight: 700; font-size: 14px; }
+.map-car { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: theme('colors.snow'); color: theme('colors.night'); border: 2px solid theme('colors.night'); }
+.map-car svg { width: 22px; height: 22px; }
+.map-car.is-mine { width: 46px; height: 46px; }
+.map-car.is-mine svg { width: 30px; height: 30px; }
+.map-car.is-mine, .map-car.is-busy { background: theme('colors.brand.DEFAULT'); }
 .map-car.is-off { opacity: .45; }
-.map-car.is-busy { background: #ffb703; }
 .leaflet-container.glide .leaflet-marker-icon.gliding { transition: transform 2.2s linear; }
 
+@media (max-width: 767px) {
+  .map-car:not(.is-mine) { width: 26px; height: 26px; }
+  .map-car:not(.is-mine) svg { width: 17px; height: 17px; }
+  .map-tag { max-width: 130px; padding: 2px 6px; font-size: 13px; }
+}
+
+/* Waiting and countdown bars */
 .pulse { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
-.searching::after { content: ''; display: block; height: 4px; width: 35%; border-radius: 4px; background: #ffb703; animation: sweep 1.5s ease-in-out infinite alternate; }
+.searching { background: theme('colors.line'); }
+.searching::after { content: ''; display: block; height: 4px; width: 35%; background: theme('colors.brand.DEFAULT'); animation: sweep 1.5s ease-in-out infinite alternate; }
 @keyframes sweep { to { transform: translateX(186%); } }
 .countdown { transform-origin: left; animation: countdown var(--seconds) linear forwards; }
 @keyframes countdown { to { transform: scaleX(0); } }
+dialog[open] { animation: rise .2s ease-out; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }

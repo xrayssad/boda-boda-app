@@ -3,8 +3,8 @@
   "short_name": "TwendeGo",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0b1b40",
+  "background_color": "#0B0B0C",
+  "theme_color": "#161618",
   "icons": [
     { "src": "/images/logo-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/images/logo-512.png", "sizes": "512x512", "type": "image/png" }

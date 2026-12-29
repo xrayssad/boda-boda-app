@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowsUpDown, faBolt, faCalendar, faMapPin, faStar, faTag } from '@fortawesome/free-solid-svg-icons';
+import { faStar } from '@fortawesome/free-solid-svg-icons';
+import { ArrowsDownUpIcon, BriefcaseIcon, CalendarBlankIcon, HouseIcon, LightningIcon, MapPinIcon, StarIcon, TagIcon } from '../components/icons';
 import MapView from '../components/MapView';
 import PlaceInput from '../components/PlaceInput';
 import Vehicle from '../components/Vehicle';
@@ -12,6 +13,8 @@ import { useApp } from '../lib/app';
 import { DODOMA, PAYMENTS, STATUS, VEHICLES, money, when } from '../lib/format';
 import { useLive } from '../lib/live';
 import { takePlan } from '../lib/plan';
+
+const SAVED_ICON = { Home: HouseIcon, Work: BriefcaseIcon };
 
 export default function Ride() {
   const { t } = useApp();
@@ -66,20 +69,20 @@ export default function Ride() {
   }, [ride?.position, ride?.driver?.vehicle_type, nearby]);
 
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="screen">
       <TopBar />
       <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
-        <main className="relative z-10 max-h-[70%] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-float md:max-h-none md:w-[440px] md:shrink-0 md:rounded-none md:p-7">
+        <main className="sheet max-h-[72%] max-md:[@media(max-height:699px)]:max-h-[80%] md:max-h-none">
           {ride
             ? <LiveRide key={ride.id} ride={ride} onChange={refresh} onDone={done} />
             : <Planner {...{ plan, pickup, setPickup, dropoff, setDropoff, quote, setQuote, nearby, picking, setPicking }} onBooked={setRide} />}
         </main>
         <div className="relative min-h-0 flex-1">
-          <MapView className="h-full" label={t('Trip map', 'Ramani ya safari')}
+          <MapView className="h-full" padding={44} label={t('Trip map', 'Ramani ya safari')}
             pickup={ride?.pickup || pickup} dropoff={ride?.dropoff || dropoff} route={ride ? ride.route : quote?.route}
             vehicles={vehicles} center={pickup || DODOMA} onPick={pickOnMap} picking={picking}
             fitKey={`${ride?.id}-${ride?.status}-${pickup?.lat}-${dropoff?.lat}-${quote?.quote_id}`} />
-          {picking && <p className="absolute left-1/2 top-4 z-10 w-max max-w-[90%] -translate-x-1/2 rounded-full bg-ink px-5 py-2.5 font-medium text-white">{t('Tap the map to choose the place', 'Gusa ramani kuchagua sehemu')}</p>}
+          {picking && <p className="absolute left-1/2 top-4 z-10 w-max max-w-[90%] -translate-x-1/2 rounded border border-line bg-surface px-4 py-3 font-bold">{t('Tap the map to choose the place', 'Gusa ramani kuchagua sehemu')}</p>}
         </div>
       </div>
     </div>
@@ -141,53 +144,54 @@ function Planner({ plan, pickup, setPickup, dropoff, setDropoff, quote, setQuote
     const d = new Date(Date.now() + 25 * 60000);
     return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   };
-  const chip = 'flex shrink-0 min-h-[40px] items-center gap-2 rounded-full bg-fill px-3.5 text-sm font-medium hover:bg-line';
+  const chip = 'flex min-h-[48px] shrink-0 items-center gap-1.5 rounded px-1.5 text-sm font-bold hover:bg-raised sm:gap-2 sm:px-2';
 
   return (
     <form onSubmit={book}>
-      <h1 className="mb-4 text-[28px] font-bold tracking-tight">{t('Get a ride', 'Agiza usafiri')}</h1>
-      <div className="relative space-y-2">
+      <h1 className={`title mb-4 ${pickup && dropoff ? 'max-md:sr-only' : ''}`}>{t('Get a ride', 'Agiza usafiri')}</h1>
+      <div className="route-fields">
         <PlaceInput kind="pickup" label={t('Pickup location', 'Unapoanzia')} placeholder={t('Pickup location', 'Unapoanzia')} value={pickup} onChange={setPickup} saved={saved} withGps />
         <PlaceInput kind="dropoff" label={t('Where to?', 'Unaenda wapi?')} placeholder={t('Where to?', 'Unaenda wapi?')} value={dropoff} onChange={setDropoff} saved={saved} near={pickup || DODOMA} />
+        <span aria-hidden="true" className="route-line" />
       </div>
-      <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
-        <button type="button" className={chip} onClick={() => { setPickup(dropoff); setDropoff(pickup); }}><FontAwesomeIcon icon={faArrowsUpDown} />{t('Swap', 'Badili')}</button>
-        <button type="button" className={chip} aria-pressed={Boolean(picking)} onClick={() => setPicking(picking ? null : pickup ? 'dropoff' : 'pickup')}><FontAwesomeIcon icon={faMapPin} />{t('Choose on map', 'Chagua kwenye ramani')}</button>
-        <button type="button" className={chip} onClick={() => setModal('later')}><FontAwesomeIcon icon={faCalendar} />{later ? when(later) : t('Pick up now', 'Nichukue sasa')}</button>
+      <div className="-mx-4 mt-1 flex overflow-x-auto px-2.5 sm:gap-2 md:-mx-2 md:flex-wrap md:px-0">
+        <button type="button" className={chip} onClick={() => { setPickup(dropoff); setDropoff(pickup); }}><ArrowsDownUpIcon size={20} />{t('Swap', 'Badili')}</button>
+        <button type="button" className={chip} aria-pressed={Boolean(picking)} onClick={() => setPicking(picking ? null : pickup ? 'dropoff' : 'pickup')}><MapPinIcon size={20} weight={picking ? 'fill' : 'bold'} className={picking ? 'text-brand' : ''} />{t('Choose on map', 'Chagua kwenye ramani')}</button>
+        <button type="button" className={chip} onClick={() => setModal('later')}><CalendarBlankIcon size={20} weight={later ? 'fill' : 'bold'} className={later ? 'text-brand' : ''} />{later ? when(later) : t('Pick up now', 'Nichukue sasa')}</button>
       </div>
 
       {!pickup || !dropoff ? (
         saved.length > 0 && (
-          <ul className="mt-6 divide-y divide-line">
-            {saved.map((p) => (
-              <li key={p.id}><button type="button" className="flex w-full items-center gap-4 py-3 text-left hover:bg-fill" onClick={() => (pickup ? setDropoff(p) : setPickup(p))}>
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-fill"><FontAwesomeIcon icon={faStar} className="text-sm" /></span>
-                <span><span className="block font-semibold">{p.label === 'Home' ? t('Home', 'Nyumbani') : p.label === 'Work' ? t('Work', 'Kazini') : p.label}</span><span className="text-sm text-mute">{p.name}</span></span>
+          <ul className="mt-2 divide-y divide-line border-t border-line">
+            {saved.map((p) => { const Icon = SAVED_ICON[p.label] || StarIcon; return (
+              <li key={p.id}><button type="button" className="flex w-full items-center min-h-[64px] gap-4 rounded py-2 pl-2 text-left hover:bg-raised" onClick={() => (pickup ? setDropoff(p) : setPickup(p))}>
+                <Icon className="shrink-0 text-mute" aria-hidden="true" />
+                <span className="min-w-0"><span className="block font-bold">{p.label === 'Home' ? t('Home', 'Nyumbani') : p.label === 'Work' ? t('Work', 'Kazini') : p.label}</span><span className="block truncate text-sm text-mute">{p.name}</span></span>
               </button></li>
-            ))}
+            ); })}
           </ul>
         )
       ) : !quote ? (
-        <div className="searching mt-8 overflow-hidden rounded bg-fill" role="status"><span className="sr-only">{t('Checking prices', 'Tunaangalia bei')}</span></div>
+        <div className="searching mt-6 overflow-hidden rounded" role="status"><span className="sr-only">{t('Checking prices', 'Tunaangalia bei')}</span></div>
       ) : (
         <>
-          <div className="mb-2 mt-6 flex items-center justify-between">
-            <h2 className="text-lg font-bold">{t('Choose a ride', 'Chagua usafiri')}</h2>
-            <span className="text-sm text-mute">{quote.distance_km} km, {quote.duration_min} {t('min', 'dk')}</span>
+          <div className="mb-1 mt-2 flex items-center justify-between">
+            <h2 className="text-lg font-extrabold">{t('Choose a ride', 'Chagua usafiri')}</h2>
+            <span className="figures text-sm text-mute">{quote.distance_km} km, {quote.duration_min} {t('min', 'dk')}</span>
           </div>
-          {quote.surge > 1 && <p className="mb-3 rounded-lg bg-[#fff3d6] px-3.5 py-2.5 text-sm"><FontAwesomeIcon icon={faBolt} /> {t(`Prices are ${quote.surge}x right now because demand is high.`, `Bei ni ${quote.surge}x kwa sasa kwa sababu mahitaji ni mengi.`)}</p>}
+          {quote.surge > 1 && <p className="notice mb-2 text-sm"><LightningIcon size={20} weight="fill" className="shrink-0" aria-hidden="true" />{t(`Prices are ${quote.surge}x right now because demand is high.`, `Bei ni ${quote.surge}x kwa sasa kwa sababu mahitaji ni mengi.`)}</p>}
           {quote.estimated && <p className="mb-3 text-sm text-mute">{t('The route service is offline, so distance is an estimate.', 'Huduma ya njia haipatikani, umbali ni makadirio.')}</p>}
-          <fieldset className="space-y-1.5">
+          <fieldset className="-mx-2">
             <legend className="sr-only">{t('Ride type', 'Aina ya usafiri')}</legend>
             {quote.options.map((o) => (
-              <label key={o.vehicle_type} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 focus-within:outline focus-within:outline-[3px] focus-within:outline-[#1d4fa8] ${vehicle === o.vehicle_type ? 'border-ink' : 'border-transparent hover:bg-fill'}`}>
+              <label key={o.vehicle_type} className={`flex cursor-pointer items-center min-h-[64px] gap-4 rounded border-2 px-3 py-1.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-snow ${vehicle === o.vehicle_type ? 'border-brand bg-raised' : 'border-transparent hover:bg-raised'}`}>
                 <input type="radio" name="vehicle" className="sr-only" checked={vehicle === o.vehicle_type} onChange={() => setVehicle(o.vehicle_type)} />
-                <Vehicle type={o.vehicle_type} className="h-10 w-16 shrink-0" />
+                <Vehicle type={o.vehicle_type} className={`h-8 w-8 shrink-0 ${vehicle === o.vehicle_type ? 'text-brand' : ''}`} weight={vehicle === o.vehicle_type ? 'fill' : 'bold'} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold">{t(...VEHICLES[o.vehicle_type].name)} {eta(o.vehicle_type) && <span className="text-sm font-normal text-mute">{eta(o.vehicle_type)} {t('min away', 'dk')}</span>}</span>
-                  <span className="block text-sm text-mute">{t(...VEHICLES[o.vehicle_type].hint)}</span>
+                  <span className="figures block text-base font-extrabold">{t(...VEHICLES[o.vehicle_type].name)} {eta(o.vehicle_type) && <span className="ml-1 text-sm font-bold">{eta(o.vehicle_type)} {t('min away', 'dk')}</span>}</span>
+                  <span className="block truncate text-sm text-mute">{t(...VEHICLES[o.vehicle_type].hint)}</span>
                 </span>
-                <span className="text-right"><span className="block font-bold">{money(o.fare - off(o.fare))}</span>{off(o.fare) > 0 && <s className="text-sm text-mute">{money(o.fare)}</s>}</span>
+                <span className="figures shrink-0 text-right"><span className="block text-lg font-extrabold">{money(o.fare - off(o.fare))}</span>{off(o.fare) > 0 && <s className="text-sm text-mute">{money(o.fare)}</s>}</span>
               </label>
             ))}
           </fieldset>
@@ -200,14 +204,15 @@ function Planner({ plan, pickup, setPickup, dropoff, setDropoff, quote, setQuote
             )}
             <input className="field" maxLength={200} aria-label={t('Note for the driver', 'Ujumbe kwa dereva')} placeholder={t('Note for the driver (optional)', 'Ujumbe kwa dereva (si lazima)')} value={extra.note} onChange={(e) => setExtra({ ...extra, note: e.target.value })} />
           </div>
-          <div className="sticky -bottom-5 -mx-5 mt-3 space-y-2 bg-white px-5 pb-5 pt-3 md:-bottom-7 md:-mx-7 md:px-7 md:pb-7">
-            <div className="flex gap-2">
-              <select className="field flex-1" aria-label={t('Payment method', 'Njia ya malipo')} value={payment} onChange={(e) => setPayment(e.target.value)}>
-                {Object.entries(PAYMENTS).map(([key, name]) => <option key={key} value={key}>{t(...name)}{key === 'wallet' ? ` (${money(user.balance)})` : ''}</option>)}
-              </select>
-              <button type="button" className="btn-light" onClick={() => (promo ? setPromo(null) : setModal('promo'))}><FontAwesomeIcon icon={faTag} />{promo ? `${promo.code} ×` : t('Promo', 'Punguzo')}</button>
-            </div>
-            <button className="btn-sun min-h-[56px] w-full text-lg" disabled={busy || !chosen}>
+          {/* Short phones keep only the main button pinned, so the ride rows stay in view. */}
+          <div className="-mx-4 mt-3 flex gap-2 bg-surface px-4 pt-3 md:-mx-6 md:px-6 [@media(min-height:700px)]:sticky [@media(min-height:700px)]:bottom-[64px] [@media(min-height:700px)]:border-t [@media(min-height:700px)]:border-line">
+            <select className="field flex-1" aria-label={t('Payment method', 'Njia ya malipo')} value={payment} onChange={(e) => setPayment(e.target.value)}>
+              {Object.entries(PAYMENTS).map(([key, name]) => <option key={key} value={key}>{t(...name)}{key === 'wallet' ? ` (${money(user.balance)})` : ''}</option>)}
+            </select>
+            <button type="button" className="btn-quiet" onClick={() => (promo ? setPromo(null) : setModal('promo'))}><TagIcon size={20} weight={promo ? 'fill' : 'bold'} />{promo ? `${promo.code} ×` : t('Promo', 'Punguzo')}</button>
+          </div>
+          <div className="sticky -bottom-4 -mx-4 -mb-4 bg-surface px-4 pb-4 pt-2 md:-bottom-6 md:-mx-6 md:-mb-6 md:px-6 md:pb-6">
+            <button className="btn-main min-h-[56px] w-full text-lg" disabled={busy || !chosen}>
               {later ? t('Schedule', 'Panga') : t('Request', 'Agiza')} {t(...VEHICLES[vehicle].name)}
             </button>
           </div>
@@ -217,13 +222,13 @@ function Planner({ plan, pickup, setPickup, dropoff, setDropoff, quote, setQuote
       <Modal open={modal === 'later'} onClose={() => setModal(null)} title={t('When do you want to leave?', 'Unataka kuondoka lini?')}>
         <Field label={t('Pickup time', 'Muda wa kuchukuliwa')} type="datetime-local" min={minTime()} value={later} onChange={(e) => setLater(e.target.value)} hint={t('From 25 minutes to 30 days ahead. We look for a driver 15 minutes before.', 'Kuanzia dakika 25 hadi siku 30 mbele. Tunatafuta dereva dakika 15 kabla.')} />
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <button type="button" className="btn-light" onClick={() => { setLater(''); setModal(null); }}>{t('Pick up now', 'Nichukue sasa')}</button>
-          <button type="button" className="btn-dark" disabled={!later} onClick={() => setModal(null)}>{t('Set time', 'Weka muda')}</button>
+          <button type="button" className="btn-quiet" onClick={() => { setLater(''); setModal(null); }}>{t('Pick up now', 'Nichukue sasa')}</button>
+          <button type="button" className="btn-solid" disabled={!later} onClick={() => setModal(null)}>{t('Set time', 'Weka muda')}</button>
         </div>
       </Modal>
       <Modal open={modal === 'promo'} onClose={() => setModal(null)} title={t('Add a promo code', 'Weka kodi ya punguzo')}>
         <Field label={t('Promo code', 'Kodi ya punguzo')} value={promoText} autoCapitalize="characters" onChange={(e) => setPromoText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && applyPromo(e)} />
-        <button type="button" className="btn-dark mt-4 w-full" disabled={!promoText.trim()} onClick={applyPromo}>{t('Apply code', 'Tumia kodi')}</button>
+        <button type="button" className="btn-solid mt-4 w-full" disabled={!promoText.trim()} onClick={applyPromo}>{t('Apply code', 'Tumia kodi')}</button>
       </Modal>
     </form>
   );
