@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Vehicle from '../components/Vehicle';
 import MapView from '../components/MapView';
-import { Stops } from '../components/TripBits';
+import { RouteRow, Stops } from '../components/TripBits';
 import { Modal, Page, Spinner } from '../components/ui';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app';
@@ -39,29 +39,29 @@ export default function Activity() {
         <>
           {upcoming.length > 0 && (
             <section className="mb-10">
-              <h2 className="mb-3 text-2xl font-bold tracking-tight">{t('Upcoming', 'Zijazo')}</h2>
+              <h2 className="mb-3 text-xl font-extrabold tracking-tight">{t('Upcoming', 'Zijazo')}</h2>
               {upcoming.map((r) => (
-                <div key={r.id} className="panel mb-3 flex flex-wrap items-center gap-4 p-5">
+                <div key={r.id} className="flex flex-wrap items-center gap-4 border-t border-line py-4">
                   <Vehicle type={r.vehicle_type} />
-                  <div className="min-w-0 flex-1"><p className="font-bold">{when(r.scheduled_for)}</p><p className="text-mute">{r.pickup.name} {t('to', 'hadi')} {r.dropoff.name}</p></div>
-                  <button type="button" className="btn-light" onClick={() => cancel(r)}>{t('Cancel ride', 'Ghairi safari')}</button>
+                  <div className="min-w-0 flex-1"><p className="mb-1 text-sm text-mute">{when(r.scheduled_for)}</p><RouteRow ride={r} /></div>
+                  <button type="button" className="btn-quiet" onClick={() => cancel(r)}>{t('Cancel ride', 'Ghairi safari')}</button>
                 </div>
               ))}
             </section>
           )}
           {past.length === 0 ? (
-            <div className="rounded-xl bg-fill p-8">
+            <div className="border-t border-line py-6">
               <p className="text-xl font-bold">{t('No trips yet', 'Bado hakuna safari')}</p>
-              <button type="button" className="btn-dark mt-4" onClick={() => navigate(driver ? '/driver' : '/ride')}>{driver ? t('Start driving', 'Anza kuendesha') : t('Book your first ride', 'Agiza safari ya kwanza')}</button>
+              <button type="button" className="btn-main mt-4" onClick={() => navigate(driver ? '/driver' : '/ride')}>{driver ? t('Start driving', 'Anza kuendesha') : t('Book your first ride', 'Agiza safari ya kwanza')}</button>
             </div>
           ) : (
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-line border-y border-line">
               {past.map((r) => (
                 <li key={r.id}>
-                  <button type="button" onClick={() => show(r)} className="flex w-full items-center gap-4 rounded-lg py-4 text-left hover:bg-fill">
-                    <Vehicle type={r.vehicle_type} className="h-10 w-16 shrink-0" />
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{r.pickup.name} {t('to', 'hadi')} {r.dropoff.name}</span><span className="text-sm text-mute">{when(r.created_at)}</span></span>
-                    <span className="shrink-0 text-right font-semibold">{r.status === 'completed' ? money(amount(r)) : <span className="font-normal text-mute">{t(...STATUS[r.status])}</span>}</span>
+                  <button type="button" onClick={() => show(r)} className="flex w-full items-center gap-4 py-4 text-left hover:bg-surface">
+                    <Vehicle type={r.vehicle_type} className="hidden h-7 w-7 shrink-0 text-mute sm:block" />
+                    <span className="min-w-0 flex-1"><RouteRow ride={r} /><span className="mt-1 block pl-6 text-sm text-mute">{when(r.created_at)}</span></span>
+                    <span className="figures shrink-0 text-right text-lg font-extrabold">{r.status === 'completed' ? money(amount(r)) : <span className="text-sm font-bold text-mute">{t(...STATUS[r.status])}</span>}</span>
                   </button>
                 </li>
               ))}
@@ -72,7 +72,7 @@ export default function Activity() {
       <Modal open={Boolean(open)} onClose={() => setOpen(null)} title={open?.status === 'completed' ? t('Receipt', 'Risiti') : t('Trip details', 'Taarifa za safari')}>
         {open && (
           <div className="space-y-5">
-            <MapView className="h-40 overflow-hidden rounded-xl" pickup={{ ...open.pickup, name: '' }} dropoff={{ ...open.dropoff, name: '' }} route={open.route} scrollZoom={false} padding={24} label={t('Trip route', 'Njia ya safari')} />
+            <MapView className="h-40 overflow-hidden rounded" pickup={{ ...open.pickup, name: '' }} dropoff={{ ...open.dropoff, name: '' }} route={open.route} scrollZoom={false} padding={24} label={t('Trip route', 'Njia ya safari')} />
             <Stops ride={open} />
             <dl className="divide-y divide-line border-y border-line">
               {[
@@ -86,9 +86,9 @@ export default function Activity() {
                 open.tip > 0 && [t('Tip', 'Bakshishi'), money(open.tip)],
                 driver && open.status === 'completed' && [t('You earned', 'Umepata'), <b key="e">{money(open.driver_earnings)}</b>],
                 [t('Payment', 'Malipo'), t(...PAYMENTS[open.payment_method])],
-              ].filter(Boolean).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-mute">{k}</dt><dd className="text-right">{v}</dd></div>)}
+              ].filter(Boolean).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-mute">{k}</dt><dd className="figures text-right">{v}</dd></div>)}
             </dl>
-            {!driver && ['completed', 'cancelled'].includes(open.status) && <button type="button" className="btn-dark w-full" onClick={() => again(open)}>{t('Book again', 'Agiza tena')}</button>}
+            {!driver && ['completed', 'cancelled'].includes(open.status) && <button type="button" className="btn-main w-full" onClick={() => again(open)}>{t('Book again', 'Agiza tena')}</button>}
           </div>
         )}
       </Modal>
