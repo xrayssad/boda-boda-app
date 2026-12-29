@@ -11,7 +11,7 @@ export function LangSwitch() {
   const { lang, setLang } = useApp();
   return (
     <button type="button" aria-label={lang === 'en' ? 'Badili lugha: Kiswahili' : 'Change language: English'} onClick={() => setLang(lang === 'en' ? 'sw' : 'en')}
-      className="flex min-h-[48px] items-center gap-2 rounded px-3 font-bold hover:bg-raised">
+      className="flex min-h-[48px] items-center gap-2 rounded px-2 font-bold hover:bg-raised lg:px-3">
       <GlobeIcon size={20} />
       <span className="hidden lg:inline">{lang === 'en' ? 'Kiswahili' : 'English'}</span>
       <span className="lg:hidden" aria-hidden="true">{lang === 'en' ? 'SW' : 'EN'}</span>
@@ -30,20 +30,20 @@ export function TopBar() {
   const navigate = useNavigate();
   const tabs = TABS[user?.role] || [];
   return (
-    <header className="z-20 shrink-0 border-b border-line bg-surface">
-      <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-x-3 px-4 md:h-16 md:gap-x-4 md:px-4 lg:gap-x-8 lg:px-8">
+    <header className="z-40 shrink-0 border-b border-line bg-surface">
+      <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-x-2 px-4 md:h-16 md:px-4 lg:gap-x-8 lg:px-8">
         <Link to={user ? homeFor(user) : '/'} aria-label="TwendeGo" className="flex min-h-[48px] items-center"><Logo /></Link>
         <nav className={`flex md:static md:h-full lg:gap-2 ${tabs.length > 1 ? 'tabbar border-t border-line bg-surface md:border-0' : 'h-full'}`}>
           {tabs.map(([to, en, sw, Icon]) => (
             <NavLink key={to} to={to} className={({ isActive }) => `flex min-w-[48px] flex-1 flex-col items-center justify-center gap-0.5 border-t-2 px-1 text-xs font-bold md:flex-none md:flex-row md:gap-1.5 md:border-b-2 md:border-t-0 md:px-1.5 md:text-sm lg:gap-2 lg:px-3 lg:text-base ${isActive ? 'border-brand text-snow' : 'border-transparent text-mute hover:text-snow'}`}>
-              {({ isActive }) => <><Icon className={isActive ? 'text-brand' : ''} weight={isActive ? 'fill' : 'bold'} aria-hidden="true" />{t(en, sw)}</>}
+              {({ isActive }) => <><Icon className={isActive ? 'text-brand' : ''} weight={isActive ? 'fill' : 'bold'} aria-hidden="true" /><span className={tabs.length > 1 ? '' : 'max-sm:sr-only'}>{t(en, sw)}</span></>}
             </NavLink>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="-mr-2 ml-auto flex items-center sm:gap-1 lg:mr-0">
           <LangSwitch />
           {user ? (
-            <button type="button" className="min-h-[48px] rounded px-3 font-bold hover:bg-raised"
+            <button type="button" className="min-h-[48px] whitespace-nowrap rounded px-2 font-bold lg:px-3 hover:bg-raised"
               onClick={async () => { await signOut(); navigate('/'); }}>{t('Log out', 'Toka')}</button>
           ) : (
             <>
@@ -80,7 +80,7 @@ export function Modal({ open, onClose, title, children }) {
   return (
     <dialog ref={ref} aria-labelledby={heading} onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-sheet border border-line bg-surface p-0 text-snow md:m-auto md:w-[440px] md:rounded">
+      className="m-0 !mt-auto max-h-[90dvh] w-full max-w-none rounded-t-sheet border border-line bg-surface p-0 text-snow md:!m-auto md:w-[440px] md:rounded">
       {open && (
         <div className="p-4 pb-6 md:p-6">
           <div className="mb-4 flex items-start justify-between gap-4">
@@ -140,7 +140,7 @@ export function DayBars({ days, format, dayLabel, caption }) {
           </div>
         ))}
       </div>
-      <div className="mt-2 flex text-center text-xs text-mute" aria-hidden="true">
+      <div className={`mt-2 flex text-center text-xs text-mute ${days.length < 10 ? 'max-sm:text-[10px] max-sm:tracking-tight' : ''}`} aria-hidden="true">
         {days.map((day) => <span key={day.date} className="flex-1">{dayLabel(day.date)}</span>)}
       </div>
       <table className="sr-only">

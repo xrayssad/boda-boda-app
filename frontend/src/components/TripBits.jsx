@@ -16,12 +16,27 @@ export function Stops({ ride }) {
     <ol className="relative space-y-4 pl-8">
       <span aria-hidden="true" className={`route-line bottom-3 left-[4.5px] top-3 ${ahead ? 'is-ahead' : ''}`} />
       {[ride.pickup, ride.dropoff].map((stop, i) => (
-        <li key={i} className="relative font-bold">
+        <li key={i} className="relative font-bold first-of-type:!mt-0">
           <span aria-hidden="true" className={`absolute -left-8 top-1.5 ${i ? 'stop-square' : 'stop-dot'}`} />
           {stop.name}
         </li>
       ))}
     </ol>
+  );
+}
+
+/** The same route in two short lines, for lists. */
+export function RouteRow({ ride }) {
+  const { t } = useApp();
+  return (
+    <span className="relative block pl-6 font-bold">
+      <span aria-hidden="true" className={`route-line bottom-3 left-[4.5px] top-3 ${ride.status === 'completed' ? '' : 'is-ahead'}`} />
+      <span aria-hidden="true" className="stop-dot absolute left-0 top-1.5" />
+      <span className="block truncate">{ride.pickup.name}</span>
+      <span className="sr-only"> {t('to', 'hadi')} </span>
+      <span aria-hidden="true" className="stop-square absolute bottom-1.5 left-0" />
+      <span className="block truncate">{ride.dropoff.name}</span>
+    </span>
   );
 }
 

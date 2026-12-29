@@ -13,10 +13,10 @@
 @layer components {
   .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded border border-transparent px-5 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-mute; }
   /* One per screen: the main action. */
-  .btn-main, .btn-sun, .btn-go { @apply btn bg-brand text-night enabled:hover:bg-brand-press enabled:active:bg-brand-press; }
-  .btn-solid, .btn-dark { @apply btn bg-snow text-night enabled:hover:bg-mute enabled:active:bg-mute; }
-  .btn-quiet, .btn-light { @apply btn bg-raised text-snow hover:bg-line active:bg-line; }
-  .btn-danger, .btn-stop { @apply btn bg-bad text-night; }
+  .btn-main { @apply btn bg-brand text-night enabled:hover:bg-brand-press enabled:active:bg-brand-press; }
+  .btn-solid { @apply btn bg-snow text-night enabled:hover:bg-mute enabled:active:bg-mute; }
+  .btn-quiet { @apply btn bg-raised text-snow hover:bg-line active:bg-line; }
+  .btn-danger { @apply btn bg-bad text-night; }
   a.btn-main { @apply hover:bg-brand-press active:bg-brand-press; }
   .field { @apply min-h-[48px] w-full rounded border border-mute bg-raised px-3.5 text-base text-snow placeholder:text-mute focus:border-brand focus:outline focus:outline-1 focus:-outline-offset-1 focus:outline-brand disabled:border-line disabled:bg-transparent disabled:text-mute; }
   .link { @apply font-bold underline underline-offset-4 decoration-1 hover:decoration-2; }

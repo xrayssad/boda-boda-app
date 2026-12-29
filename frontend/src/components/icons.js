@@ -18,6 +18,7 @@ export { NavigationArrowIcon } from '@phosphor-icons/react/dist/csr/NavigationAr
 export { PackageIcon } from '@phosphor-icons/react/dist/csr/Package';
 export { PaperPlaneRightIcon } from '@phosphor-icons/react/dist/csr/PaperPlaneRight';
 export { PhoneIcon } from '@phosphor-icons/react/dist/csr/Phone';
+export { PowerIcon } from '@phosphor-icons/react/dist/csr/Power';
 export { ShareNetworkIcon } from '@phosphor-icons/react/dist/csr/ShareNetwork';
 export { StarIcon } from '@phosphor-icons/react/dist/csr/Star';
 export { SteeringWheelIcon } from '@phosphor-icons/react/dist/csr/SteeringWheel';
