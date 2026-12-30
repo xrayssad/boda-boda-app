@@ -179,7 +179,7 @@ function Offer({ offer, busy, onAccept, onDecline, waiting }) {
         <p className="text-mute">{t(...PAYMENTS[offer.payment_method])}{offer.surge > 1 && `, ${offer.surge}x`}</p>
       </div>
       <dl className="grid grid-cols-2 divide-x divide-line border-y border-line py-3">
-        <div className="pr-3"><dt className="text-sm text-mute">{t('To pickup', 'Hadi kwa mteja')}</dt><dd className="figures text-xl font-extrabold">{offer.away_km} km, {offer.away_min} {t('min', 'dk')}</dd></div>
+        <div className="pr-3"><dt className="text-sm text-mute">{t('To pickup', 'Hadi kwa mteja')}</dt><dd className="figures text-xl font-extrabold">{offer.away_km == null ? t('Unknown', 'Haijulikani') : <>{offer.away_km} km, {offer.away_min} {t('min', 'dk')}</>}</dd></div>
         <div className="pl-4"><dt className="text-sm text-mute">{t('Trip', 'Safari')}</dt><dd className="figures text-xl font-extrabold">{offer.distance_km} km, {offer.duration_min} {t('min', 'dk')}</dd></div>
       </dl>
       <Stops ride={offer} />

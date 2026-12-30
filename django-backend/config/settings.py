@@ -168,6 +168,9 @@ REST_FRAMEWORK = {
 # It follows DEBUG unless set explicitly.
 DEMO_MODE = os.environ.get('DEMO_MODE', str(DEBUG)).lower() == 'true'
 
+# How far from the pickup a driver may be and still get the request, in km. 0 = any distance.
+DISPATCH_RADIUS_KM = float(os.environ.get('DISPATCH_RADIUS_KM', '0'))
+
 # Map services (public OpenStreetMap servers by default; self-host for real traffic)
 OSRM_URL = os.environ.get('OSRM_URL', 'https://router.project-osrm.org')
 NOMINATIM_URL = os.environ.get('NOMINATIM_URL', 'https://nominatim.openstreetmap.org')
