@@ -45,7 +45,7 @@ docker compose -f docker-compose.monitoring.yml up -d    # in another terminal
 Open http://localhost:3000 (admin / admin, or set `GRAFANA_PASSWORD` first) and choose **TwendeGo fleet report**.
 
 - **Now:** status of every vehicle, live rides, open SOS alerts.
-- **One day:** choose a date for trips, parcels, km, fares and pay per vehicle.
+- **One day:** choose a date for trips, parcels, km, fares and pay per vehicle, and a map of where trips started and ended.
 - **Last 31 days:** daily totals and totals per vehicle.
 
 To save a table for a report: panel menu (⋮), **Inspect**, **Data**, open **Data options**, turn on
@@ -56,7 +56,7 @@ without the drive to the pickup. `/metrics` names drivers and their pay, so it a
 
 **Online, with Grafana Cloud:** set `METRICS_TOKEN` on the API server, add a *Metrics Endpoint* scrape job named `twendego`
 for `https://<your API>/metrics` with that token as Bearer, then import `monitoring/grafana/dashboards/twendego-fleet.json`.
-Driver names, plates and pay are then stored with Grafana.
+Driver names, plates, pay and exact pickup and drop-off points are then stored with Grafana.
 
 ## How it works
 

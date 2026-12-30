@@ -2,7 +2,7 @@
 
 Daily figures carry a `date` label for the last 31 days, so a report is exact and
 complete even for days when Prometheus was not running.
-They name drivers and show their pay, so the page needs METRICS_TOKEN.
+They name drivers, show their pay and place trips on a map, so the page needs METRICS_TOKEN.
 """
 from collections import defaultdict
 from datetime import timedelta
@@ -16,6 +16,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Gauge, gen
 from .models import Driver, RideRequest, SOSAlert
 
 DAYS = 31
+MAX_TRIPS = 500  # one series each, so the newest only
 OFFLINE, AVAILABLE, ON_RIDE, WAITING_APPROVAL = range(4)
 VEHICLE = ['driver', 'plate', 'vehicle_type']
 
@@ -93,6 +94,16 @@ def build():
         day = gauge(f'day_{key}', f'{text}, all vehicles', ['date'])
         for date in dates:
             day.labels(date).set(by_day[date][key])
+    trip = gauge('trip_fare_tzs', f'Fare of each completed trip, newest {MAX_TRIPS}, with where it started and ended',
+                 VEHICLE + ['date', 'time', 'ride', 'pickup', 'dropoff',
+                            'pickup_lat', 'pickup_lon', 'dropoff_lat', 'dropoff_lon'])
+    for ride in done.order_by('-completed_at')[:MAX_TRIPS]:
+        end = timezone.localtime(ride.completed_at)
+        spots = [ride.pickup_lat, ride.pickup_lon, ride.dropoff_lat, ride.dropoff_lon]
+        if ride.driver_id in names and end.date().isoformat() in dates and None not in spots:
+            trip.labels(*names[ride.driver_id], end.date().isoformat(), end.strftime('%H:%M'), ride.pk,
+                        ride.pickup_location, ride.dropoff_location, *(f'{spot:.5f}' for spot in spots),
+                        ).set(float(ride.estimated_cost))
     rating = gauge('vehicle_rating', f'Average rating over the last {DAYS} days', VEHICLE)
     for vehicle, stars in ratings.items():
         rating.labels(*vehicle).set(sum(stars) / len(stars))

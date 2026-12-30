@@ -95,7 +95,7 @@
       "type": "prometheus",
       "uid": "${ds}"
      },
-     "expr": "up{job=\"twendego\"}",
+     "expr": "clamp_max(count(twendego_sos_open), 1) or vector(0)",
      "instant": true,
      "range": false,
      "format": "time_series",
@@ -1364,6 +1364,251 @@
    }
   },
   {
+   "type": "geomap",
+   "title": "Where trips happened on $day",
+   "description": "Orange: pickup. Blue: drop-off. Point at a dot for the trip.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max by (driver,plate,vehicle_type,time,ride,pickup,dropoff,pickup_lat,pickup_lon,dropoff_lat,dropoff_lon) (twendego_trip_fare_tzs{date=\"$day\",plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "convertFieldType",
+     "options": {
+      "fields": {},
+      "conversions": [
+       {
+        "targetField": "pickup_lat",
+        "destinationType": "number"
+       },
+       {
+        "targetField": "pickup_lon",
+        "destinationType": "number"
+       },
+       {
+        "targetField": "dropoff_lat",
+        "destinationType": "number"
+       },
+       {
+        "targetField": "dropoff_lon",
+        "destinationType": "number"
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value": "Fare (TSh)"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "view": {
+     "id": "fit",
+     "lat": 0,
+     "lon": 0,
+     "zoom": 15,
+     "allLayers": true,
+     "padding": 10
+    },
+    "basemap": {
+     "type": "osm-standard",
+     "name": "Basemap",
+     "config": {}
+    },
+    "controls": {
+     "showZoom": true,
+     "mouseWheelZoom": false,
+     "showAttribution": true
+    },
+    "tooltip": {
+     "mode": "details"
+    },
+    "layers": [
+     {
+      "type": "markers",
+      "name": "Drop-off",
+      "tooltip": true,
+      "location": {
+       "mode": "coords",
+       "latitude": "dropoff_lat",
+       "longitude": "dropoff_lon"
+      },
+      "config": {
+       "showLegend": false,
+       "style": {
+        "color": {
+         "fixed": "#3D8BFD"
+        },
+        "opacity": 0.8,
+        "size": {
+         "fixed": 7,
+         "min": 2,
+         "max": 15
+        },
+        "symbol": {
+         "fixed": "img/icons/marker/circle.svg",
+         "mode": "fixed"
+        }
+       }
+      }
+     },
+     {
+      "type": "markers",
+      "name": "Pickup",
+      "tooltip": true,
+      "location": {
+       "mode": "coords",
+       "latitude": "pickup_lat",
+       "longitude": "pickup_lon"
+      },
+      "config": {
+       "showLegend": false,
+       "style": {
+        "color": {
+         "fixed": "#FF6B00"
+        },
+        "opacity": 0.8,
+        "size": {
+         "fixed": 7,
+         "min": 2,
+         "max": 15
+        },
+        "symbol": {
+         "fixed": "img/icons/marker/circle.svg",
+         "mode": "fixed"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "id": 24,
+   "gridPos": {
+    "x": 0,
+    "y": 29,
+    "w": 13,
+    "h": 13
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "table",
+   "title": "Trips on $day",
+   "description": "Times are when the trip ended.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max by (driver,plate,vehicle_type,time,ride,pickup,dropoff,pickup_lat,pickup_lon,dropoff_lat,dropoff_lon) (twendego_trip_fare_tzs{date=\"$day\",plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "pickup_lat": true,
+       "pickup_lon": true,
+       "dropoff_lat": true,
+       "dropoff_lon": true,
+       "Time": true,
+       "ride": true,
+       "plate": true,
+       "vehicle_type": true
+      },
+      "indexByName": {
+       "time": 0,
+       "driver": 1,
+       "pickup": 2,
+       "dropoff": 3,
+       "Value": 4
+      },
+      "renameByName": {
+       "time": "Ended",
+       "driver": "Driver",
+       "pickup": "From",
+       "dropoff": "To",
+       "Value": "Fare (TSh)"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "minWidth": 70,
+      "align": "auto",
+      "filterable": true
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Fare (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Ended",
+      "desc": true
+     }
+    ]
+   },
+   "id": 25,
+   "gridPos": {
+    "x": 13,
+    "y": 29,
+    "w": 11,
+    "h": 13
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
    "type": "row",
    "title": "Last 31 days",
    "collapsed": false,
@@ -1371,7 +1616,7 @@
    "id": 18,
    "gridPos": {
     "x": 0,
-    "y": 29,
+    "y": 42,
     "w": 24,
     "h": 1
    },
@@ -1459,7 +1704,7 @@
    "id": 19,
    "gridPos": {
     "x": 0,
-    "y": 30,
+    "y": 43,
     "w": 8,
     "h": 8
    },
@@ -1547,7 +1792,7 @@
    "id": 20,
    "gridPos": {
     "x": 8,
-    "y": 30,
+    "y": 43,
     "w": 8,
     "h": 8
    },
@@ -1635,7 +1880,7 @@
    "id": 21,
    "gridPos": {
     "x": 16,
-    "y": 30,
+    "y": 43,
     "w": 8,
     "h": 8
    },
@@ -1836,7 +2081,7 @@
    "id": 22,
    "gridPos": {
     "x": 0,
-    "y": 38,
+    "y": 51,
     "w": 24,
     "h": 11
    },
@@ -2059,7 +2304,7 @@
    "id": 23,
    "gridPos": {
     "x": 0,
-    "y": 49,
+    "y": 62,
     "w": 24,
     "h": 12
    },
