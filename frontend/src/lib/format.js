@@ -60,7 +60,7 @@ export function along(path, share) {
 export const locate = () => new Promise((resolve, reject) => {
   if (!navigator.geolocation) return reject(new Error('unavailable'));
   return navigator.geolocation.getCurrentPosition(
-    ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }), reject,
+    ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy }), reject,
     { enableHighAccuracy: true, timeout: 10000 },
   );
 });
