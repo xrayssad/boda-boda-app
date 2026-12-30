@@ -229,3 +229,10 @@ class MetricsTests(TestCase):
         self.assertIn(f'twendego_vehicle_status{{{who}}} 2.0', text)
         self.assertIn(f'twendego_vehicle_rating{{{who}}} 4.5', text)
         self.assertIn('twendego_rides_live{status="in_progress"} 1.0', text)
+        self.assertNotIn('twendego_trip_fare_tzs{', text)  # these rides have no coordinates
+        ride(pickup_location='Mikunguni', dropoff_location='Forodhani', pickup_lat=-6.1702, pickup_lon=39.2105,
+             dropoff_lat=-6.1613, dropoff_lon=39.189)
+        trips = [line for line in self.read().content.decode().splitlines() if line.startswith('twendego_trip_fare_tzs{')]
+        self.assertEqual(len(trips), 1)
+        for part in (f'date="{date}"', 'pickup="Mikunguni"', 'pickup_lat="-6.17020"', 'dropoff_lon="39.18900"', '} 3000.0'):
+            self.assertIn(part, trips[0])
