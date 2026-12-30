@@ -1,8 +1,10 @@
 from datetime import timedelta
+from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -141,6 +143,25 @@ class RideFlowTests(TestCase):
         fresh = self.signup('Zuberi', '0711000005', role='driver', vehicle_type='boda', vehicle_model='TVS',
                             plate='MC 9 ZZZ')
         self.assertEqual(fresh.post('/api/driver/online/', {'online': True}, format='json').status_code, 403)
+
+    def test_distance_does_not_hide_requests(self):
+        ride = self.book().data['ride']
+        me = Driver.objects.filter(user=self.driver.user)
+        for lat, lon in ((-6.165, 39.202), (None, None)):  # Zanzibar, then no location at all
+            me.update(lat=lat, lon=lon)
+            offers = self.driver.get('/api/driver/offers/').data['offers']
+            self.assertEqual([o['id'] for o in offers], [ride['id']])
+            with override_settings(DISPATCH_RADIUS_KM=12):
+                self.assertEqual(self.driver.get('/api/driver/offers/').data['offers'], [])
+        self.finish(ride)
+
+    def test_create_admin_once(self):
+        with patch.dict('os.environ', {'ADMIN_USERNAME': 'meneja', 'ADMIN_PASSWORD': 'safari-njema-9'}):
+            call_command('create_admin', stdout=StringIO())
+        with patch.dict('os.environ', {'ADMIN_USERNAME': 'meneja', 'ADMIN_PASSWORD': 'nyingine-kabisa-7'}):
+            call_command('create_admin', stdout=StringIO())
+        reply = APIClient().post('/api/auth/login/', {'identifier': 'meneja', 'password': 'safari-njema-9'}, format='json')
+        self.assertEqual(reply.data['user']['role'], 'admin')
 
     def test_chat_and_sos(self):
         ride = self.book().data['ride']

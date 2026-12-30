@@ -1,6 +1,7 @@
 """Ride rules. Views and the driver simulator both go through here."""
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -11,7 +12,6 @@ from .models import Driver, PromoCode, Quote, RideRequest, SOSAlert, WalletTrans
 from .mqtt_service import mqtt_service
 from .pricing import COMMISSION, round_100
 
-DISPATCH_RADIUS_KM = 12
 QUOTE_LIFETIME = timedelta(minutes=10)
 SCHEDULE_LEAD = timedelta(minutes=15)
 COMPATIBLE = {'boda': ['boda', 'parcel'], 'bajaji': ['bajaji'], 'car': ['car'], 'xl': ['xl']}
@@ -88,8 +88,10 @@ def book(user, *, quote_id, vehicle_type, payment_method, promo_code='', schedul
 # ── Dispatch ─────────────────────────────────────────────
 
 def offers_for(driver):
-    """Waiting rides this driver can take, nearest first."""
-    if not (driver.is_online and driver.is_verified and driver.lat is not None):
+    """Waiting rides this driver can take, nearest first. DISPATCH_RADIUS_KM = 0 means any distance."""
+    radius = settings.DISPATCH_RADIUS_KM
+    located = driver.lat is not None
+    if not (driver.is_online and driver.is_verified and (located or not radius)):
         return []
     if driver.rides.filter(status__in=RideRequest.DRIVER_ACTIVE).exists():
         return []
@@ -98,12 +100,15 @@ def offers_for(driver):
         vehicle_type__in=COMPATIBLE[driver.vehicle_type]).exclude(declined_by=driver).exclude(customer=driver.user)
     offers = []
     for ride in rides:
-        away = distance_km(driver.lat, driver.lon, ride.pickup_lat, ride.pickup_lon)
-        if away <= DISPATCH_RADIUS_KM:
+        ride.away_km = ride.away_min = None
+        if located:
+            away = distance_km(driver.lat, driver.lon, ride.pickup_lat, ride.pickup_lon)
+            if radius and away > radius:
+                continue
             ride.away_km = round(away, 1)
             ride.away_min = eta_minutes(driver.lat, driver.lon, ride.pickup_lat, ride.pickup_lon)
-            offers.append(ride)
-    return sorted(offers, key=lambda r: r.away_km)
+        offers.append(ride)
+    return sorted(offers, key=lambda r: r.away_km or 0)
 
 
 @transaction.atomic

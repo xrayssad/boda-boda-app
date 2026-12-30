@@ -4,10 +4,13 @@ import { api } from '../lib/api';
 import { useApp } from '../lib/app';
 import { DODOMA, locate } from '../lib/format';
 
+// Without GPS (a laptop, often behind a VPN) the browser guesses, sometimes from another city.
+const GOOD_FIX_M = 500;
+
 const SAVED_ICON = { Home: HouseIcon, Work: BriefcaseIcon };
 
 /** Type-ahead place search. `value` is a chosen {name, lat, lon} or null. */
-export default function PlaceInput({ label, placeholder, value, onChange, kind, near = DODOMA, saved = [], withGps, autoFocus }) {
+export default function PlaceInput({ label, placeholder, value, onChange, kind, near = DODOMA, saved = [], withGps, autoLocate, autoFocus }) {
   const { t, say } = useApp();
   const id = useId();
   const [text, setText] = useState(value?.name || '');
@@ -16,6 +19,8 @@ export default function PlaceInput({ label, placeholder, value, onChange, kind, 
   const [cursor, setCursor] = useState(-1);
   const [locating, setLocating] = useState(false);
   const typed = useRef(false);
+  const latest = useRef(value);
+  latest.current = value;
 
   // A new place replaces the text; losing the place because of typing must not.
   useEffect(() => {
@@ -35,30 +40,40 @@ export default function PlaceInput({ label, placeholder, value, onChange, kind, 
   }, [text, open, near.lat, near.lon]);
 
   const options = [
+    ...(withGps && !(typed.current && text) ? [{ gps: true, title: t('My current location', 'Mahali nilipo sasa'), address: t('Uses the GPS on this device', 'Inatumia GPS ya kifaa hiki'), icon: NavigationArrowIcon }] : []),
     ...(typed.current && text ? [] : saved.map((p) => ({ ...p, title: p.label === 'Home' ? t('Home', 'Nyumbani') : p.label === 'Work' ? t('Work', 'Kazini') : p.label, address: p.name, icon: SAVED_ICON[p.label] || StarIcon }))),
     ...results.map((p) => ({ ...p, title: p.name, icon: MapPinIcon })),
   ];
 
   const choose = (place) => {
+    if (place.gps) { useGps(); return; }
     onChange({ name: place.name, lat: place.lat, lon: place.lon });
     setText(place.name);
     setOpen(false);
     setCursor(-1);
   };
 
-  const useGps = async () => {
+  // Quiet mode runs when the screen opens: it never interrupts or replaces what the customer enters.
+  const useGps = async (quiet = false) => {
     setLocating(true);
-    setOpen(false);
+    if (!quiet) setOpen(false);
     try {
-      const here = await locate();
+      const { accuracy, ...here } = await locate();
+      if (accuracy > GOOD_FIX_M) {
+        if (!quiet) say(t('Your location is not exact on this device. Type the place or choose it on the map.', 'Kifaa hiki hakijui ulipo kwa uhakika. Andika sehemu au ichague kwenye ramani.'), 'error');
+        return;
+      }
       const { location } = await api.get('/reverse-location/', here);
+      if (quiet && (latest.current || typed.current)) return;
       choose(location);
     } catch {
-      say(t('Could not get your location. Allow location access, or type the place.', 'Imeshindikana kupata ulipo. Ruhusu location, au andika sehemu.'), 'error');
+      if (!quiet) say(t('Could not get your location. Allow location access, or type the place.', 'Imeshindikana kupata ulipo. Ruhusu location, au andika sehemu.'), 'error');
     } finally {
       setLocating(false);
     }
   };
+
+  useEffect(() => { if (autoLocate && !value) useGps(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -82,7 +97,7 @@ export default function PlaceInput({ label, placeholder, value, onChange, kind, 
         onChange={(e) => { typed.current = true; setText(e.target.value); setOpen(true); setCursor(-1); if (value) onChange(null); }}
         onKeyDown={onKeyDown} />
       {withGps && (
-        <button type="button" onClick={useGps} disabled={locating} aria-label={t('Use my current location', 'Tumia mahali nilipo')} title={t('Use my current location', 'Tumia mahali nilipo')}
+        <button type="button" onClick={() => useGps()} disabled={locating} aria-label={t('Use my current location', 'Tumia mahali nilipo')} title={t('Use my current location', 'Tumia mahali nilipo')}
           className={`absolute right-0 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded hover:bg-line ${locating ? 'pulse' : ''}`}>
           <NavigationArrowIcon />
         </button>

@@ -148,7 +148,7 @@ function Planner({ plan, pickup, setPickup, dropoff, setDropoff, quote, setQuote
     <form onSubmit={book}>
       <h1 className={`title mb-4 ${pickup && dropoff ? 'max-md:sr-only' : ''}`}>{t('Get a ride', 'Agiza usafiri')}</h1>
       <div className="route-fields">
-        <PlaceInput kind="pickup" label={t('Pickup location', 'Unapoanzia')} placeholder={t('Pickup location', 'Unapoanzia')} value={pickup} onChange={setPickup} saved={saved} withGps />
+        <PlaceInput kind="pickup" label={t('Pickup location', 'Unapoanzia')} placeholder={t('Pickup location', 'Unapoanzia')} value={pickup} onChange={setPickup} saved={saved} withGps autoLocate />
         <PlaceInput kind="dropoff" label={t('Where to?', 'Unaenda wapi?')} placeholder={t('Where to?', 'Unaenda wapi?')} value={dropoff} onChange={setDropoff} saved={saved} near={pickup || DODOMA} />
         <span aria-hidden="true" className="route-line" />
       </div>

@@ -81,5 +81,8 @@ cd django-backend && venv/bin/python manage.py test api
 ## Deploying
 
 Backend: `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`, `MQTT_BROKER`, `MQTT_PORT`; run `manage.py migrate` on each release.
+For the first operations login set `ADMIN_USERNAME` and `ADMIN_PASSWORD`, then run `manage.py create_admin` after `migrate`.
+It creates the account once and never changes an existing one.
+`DISPATCH_RADIUS_KM` limits how far away a driver may be to get a request; the default, 0, is any distance.
 `DEMO_MODE=true` enables the open demo logins, **including operations**, so use it only on a throwaway database.
 Front end: `VITE_API_URL` and `VITE_MQTT_URL` (`wss://`).
