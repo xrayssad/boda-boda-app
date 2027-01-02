@@ -1,14 +1,19 @@
-"""Fleet figures for Prometheus, read from the database at every scrape.
+"""Fleet figures for Prometheus, read from the database when something may have changed.
 
 Daily figures carry a `date` label for the last 31 days, so a report is exact and
 complete even for days when Prometheus was not running.
 They name drivers, show their pay and place trips on a map, so the page needs METRICS_TOKEN.
+
+Scrapes come day and night. Answering them from a file while nothing happens lets a serverless
+database such as Neon sleep, where every hour awake counts against the free plan.
 """
+import uuid
 from collections import defaultdict
 from datetime import timedelta
 from hmac import compare_digest
 
 from django.conf import settings
+from django.core.cache import caches
 from django.http import HttpResponse, HttpResponseNotFound
 from django.utils import timezone
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Gauge, generate_latest
@@ -17,6 +22,7 @@ from . import energy
 from .models import Driver, RideRequest, SOSAlert
 
 DAYS = 31
+METRICS_MAX_AGE = 60 * 60  # seconds; catches changes made outside the API
 MAX_TRIPS = 500  # one series each, so the newest only
 OFFLINE, AVAILABLE, ON_RIDE, WAITING_APPROVAL = range(4)
 VEHICLE = ['driver', 'plate', 'vehicle_type']
@@ -156,4 +162,31 @@ def metrics(request):
     if not compare_digest(given.encode(), f'Bearer {token}'.encode()):
         # Grafana Cloud sends the token only after it has been asked for one.
         return HttpResponse(status=401, headers={'WWW-Authenticate': 'Bearer'})
-    return HttpResponse(generate_latest(build()), content_type=CONTENT_TYPE_LATEST)
+    return HttpResponse(_page(), content_type=CONTENT_TYPE_LATEST)
+
+
+def _page():
+    if settings.DEMO_MODE:  # the simulator writes without going through the API
+        return generate_latest(build())
+    cache = caches['metrics']
+    # Read before building: a change during the build makes this page outdated at once.
+    key = (cache.get('changed'), timezone.localdate().isoformat())
+    kept = cache.get('page')
+    if kept and kept[0] == key:
+        return kept[1]
+    page = generate_latest(build())
+    cache.set('page', (key, page), METRICS_MAX_AGE)
+    return page
+
+
+class NoteChanges:
+    """Middleware: anything but a read may have changed the figures."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if settings.METRICS_TOKEN and request.method not in ('GET', 'HEAD', 'OPTIONS'):
+            caches['metrics'].set('changed', uuid.uuid4().hex, None)
+        return response

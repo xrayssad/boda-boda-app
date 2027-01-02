@@ -3,6 +3,7 @@ Django settings for config project.
 """
 
 import os
+import tempfile
 from pathlib import Path
 
 import dj_database_url
@@ -42,6 +43,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'api.metrics.NoteChanges',
 ]
 
 # CORS settings - Allow all origins for development
@@ -115,6 +117,15 @@ if DATABASES['default']['ENGINE'].endswith('sqlite3'):
         'transaction_mode': 'IMMEDIATE',
         'init_command': 'PRAGMA journal_mode=WAL;',
     }
+
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    # A file, because the web workers must share it.
+    'metrics': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': os.environ.get('METRICS_CACHE_DIR', os.path.join(tempfile.gettempdir(), f'twendego-metrics-{os.getuid()}')),
+    },
+}
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies the whole TwendeGo database to another, empty PostgreSQL (Supabase, for example).
+# Copies the whole TwendeGo database to another, empty PostgreSQL (Neon or Supabase, for example).
 # The old database is only read. Needs Docker, for PostgreSQL tools new enough for any server.
 #   ./move_database.sh            copy old to new, then compare
 #   ./move_database.sh --backup   only save a dump of one database
@@ -21,6 +21,7 @@ ask() {  # ask NAME "question"
   esac
   case "${!1}" in
     *@db.*.supabase.co*) die "That is Supabase's direct address, which Render cannot reach. Copy the Session pooler one." ;;
+    *-pooler.*.neon.tech*) die "That is Neon's pooled address. Turn off 'Connection pooling' and copy it again." ;;
     *pooler.supabase.com:6543*) die "That is the Transaction pooler. Copy the Session pooler one (port 5432)." ;;
   esac
   export "${1?}"
@@ -42,7 +43,7 @@ SQL
 ask OLD_URL "Address of the database to copy (on Render: External Database URL)"
 export NEW_URL="${NEW_URL:-}"
 if [ -z "$MODE" ]; then
-  ask NEW_URL "Address of the new database (on Supabase: Session pooler)"
+  ask NEW_URL "Address of the new database (Neon: with Connection pooling off. Supabase: Session pooler)"
   [ "$OLD_URL" != "$NEW_URL" ] || die "Both addresses are the same."
   echo "Checking the new database..."
   found="$(pg "psql \"\$NEW_URL\" -XqAt -c \"SELECT count(*) FROM pg_tables WHERE schemaname = 'public'\"")" \

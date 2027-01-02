@@ -1,7 +1,9 @@
+import tempfile
 from datetime import timedelta
 from io import StringIO
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
@@ -199,6 +201,18 @@ class MetricsTests(TestCase):
             self.assertEqual(self.client.get('/metrics').status_code, 401)
             self.assertEqual(self.read('wrong').status_code, 401)
             self.assertEqual(self.read().status_code, 200)
+
+    def test_idle_scrapes_leave_the_database_asleep(self):
+        with tempfile.TemporaryDirectory() as folder, override_settings(
+                METRICS_TOKEN='secret', DEMO_MODE=False,
+                CACHES={**settings.CACHES, 'metrics': {**settings.CACHES['metrics'], 'LOCATION': folder}}):
+            first = self.read().content
+            with self.assertNumQueries(0):
+                self.assertEqual(self.read().content, first)
+            self.client.post('/api/auth/register/', {
+                'role': 'driver', 'name': 'Juma Rashidi', 'phone': '0712000111', 'password': 'Salama-2026!',
+                'vehicle_type': 'boda', 'vehicle_model': 'Boxer', 'plate': 'MC 9 ZZZ'}, content_type='application/json')
+            self.assertIn('MC 9 ZZZ', self.read().content.decode())
 
     @override_settings(METRICS_TOKEN='secret')
     def test_daily_figures_per_vehicle(self):

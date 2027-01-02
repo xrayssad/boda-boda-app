@@ -109,10 +109,12 @@ cd django-backend && venv/bin/python manage.py test api
 
 Backend: `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`, `MQTT_BROKER`, `MQTT_PORT`; run `manage.py migrate` on each release.
 
-Moving to another PostgreSQL, such as Supabase: stop the API so no ride is lost, run `./move_database.sh` (needs Docker; it asks
+Moving to another PostgreSQL, such as Neon or Supabase: stop the API so no ride is lost, run `./move_database.sh` (needs Docker; it asks
 for both addresses), then set `DATABASE_URL` to the new one. It refuses a target that already has tables, only reads the old database,
-compares every table's row count and keeps the dump in `~/twendego-backups`. On Supabase use the **Session pooler** address;
-the direct one is IPv6 only. Free Supabase makes no backups: `./move_database.sh --backup` makes one.
+compares every table's row count and keeps the dump in `~/twendego-backups`. On Neon copy the address with
+**Connection pooling** off; on Supabase take the **Session pooler** one. `./move_database.sh --backup` only saves a dump.
+
+Neon's free plan counts the hours the database is awake. `/metrics` therefore reads it only after something changed, or once an hour.
 For the first operations login set `ADMIN_USERNAME` and `ADMIN_PASSWORD`, then run `manage.py create_admin` after `migrate`.
 It creates the account once and never changes an existing one.
 `DISPATCH_RADIUS_KM` limits how far away a driver may be to get a request; the default, 0, is any distance.
