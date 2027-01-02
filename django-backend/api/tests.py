@@ -9,8 +9,8 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from . import pricing
-from .models import Driver, PromoCode, Quote, RideRequest, WalletTransaction
+from . import energy, pricing
+from .models import Driver, PromoCode, Quote, RideRequest, VehicleReading, WalletTransaction
 
 User = get_user_model()
 PICKUP = {'name': 'Nyerere Square', 'lat': -6.17858, 'lon': 35.74731}
@@ -236,3 +236,148 @@ class MetricsTests(TestCase):
         self.assertEqual(len(trips), 1)
         for part in (f'date="{date}"', 'pickup="Mikunguni"', 'pickup_lat="-6.17020"', 'dropoff_lon="39.18900"', '} 3000.0'):
             self.assertIn(part, trips[0])
+
+    @override_settings(METRICS_TOKEN='secret', ELECTRICITY_TZS_PER_KWH=400)
+    def test_electricity(self):
+        driver = Driver.objects.create(user=User.objects.create_user('e', first_name='Neema'), plate='MC 2 BBB',
+                                       vehicle_model='E-boda', battery_kwh=3, battery_percent=55)
+        end = timezone.now()
+        ride = RideRequest(customer=User.objects.create_user('c'), driver=driver, status='completed', distance_km=10,
+                           battery_start=70, battery_end=55, started_at=end - timedelta(minutes=20), completed_at=end)
+        energy.settle(ride)
+        ride.save()
+        text = self.read().content.decode()
+        self.assertIn('twendego_vehicle_battery_percent{driver="Neema",plate="MC 2 BBB",vehicle_type="boda"} 55.0', text)
+        day = f'{{date="{timezone.localdate(end).isoformat()}"}}'
+        self.assertIn(f'twendego_day_energy_kwh{day} 0.45', text)
+        self.assertIn(f'twendego_day_energy_measured_km{day} 10.0', text)
+        self.assertIn(f'twendego_day_energy_cost_tzs{day} 180.0', text)
+        self.assertRegex(text, r'twendego_trip_energy_kwh\{battery_end="55",battery_start="70",.*source="battery".*\} 0.45')
+
+
+@override_settings(ELECTRICITY_TZS_PER_KWH=400)
+class EnergyTests(RideFlowTests):
+    """The whole ride flow again on an electric vehicle, plus its electricity."""
+
+    def setUp(self):
+        super().setUp()
+        Driver.objects.update(battery_kwh=3)
+        self.vehicle = Driver.objects.get()
+        self.ops = APIClient()
+        self.ops.force_authenticate(User.objects.create_user('ops', is_staff=True))
+
+    def trip(self, start=None, end=None):
+        ride = self.book().data['ride']
+        path = f"/api/rides/{ride['id']}"
+        self.driver.post(f'{path}/accept/')
+        self.driver.post(f'{path}/arrive/')
+        started = self.driver.post(f'{path}/start/', {'pin': ride['pin'], 'battery_percent': start}, format='json')
+        self.assertEqual(started.status_code, 200, started.data)
+        return self.driver.post(f'{path}/complete/', {'battery_percent': end}, format='json')
+
+    def past_trip(self, minutes=10):
+        """A finished trip with time in it, still without readings."""
+        ride = RideRequest.objects.get(pk=self.trip().data['ride']['id'])
+        end = timezone.now() - timedelta(hours=1)
+        RideRequest.objects.filter(pk=ride.pk).update(started_at=end - timedelta(minutes=minutes), completed_at=end)
+        ride.refresh_from_db()
+        return ride
+
+    def readings(self, ride, **values):
+        """One reading every 30 s from start to end; a value may be a function of the share of the trip done."""
+        steps = int((ride.completed_at - ride.started_at).total_seconds() // 30)
+        return [{'at': (ride.started_at + timedelta(seconds=30 * i)).isoformat(),
+                 **{k: v(i / steps) if callable(v) else v for k, v in values.items()}} for i in range(steps + 1)]
+
+    def send(self, readings, key=None):
+        key = key or self.ops.post(f'/api/ops/drivers/{self.vehicle.pk}/device-key/').data['key']
+        return APIClient().post('/api/telemetry/', {'readings': readings}, format='json', HTTP_X_DEVICE_KEY=key)
+
+    def test_typed_battery(self):
+        used = self.trip(80, 64).data['ride']['energy']
+        self.assertEqual((used['kwh'], used['source'], used['cost'], used['wh_per_km']), (0.48, 'battery', 192, 48))
+
+    def test_estimate_without_or_with_a_wrong_percent(self):
+        for levels in ((None, None), (50, 90)):
+            used = self.trip(*levels).data['ride']['energy']
+            self.assertEqual((used['kwh'], used['source']), (0.4, 'estimate'))
+        self.assertEqual(self.trip(50, 101).status_code, 400)
+
+    def test_fuel_vehicle_has_no_electricity(self):
+        Driver.objects.update(battery_kwh=None)
+        ride = self.trip(80, 64).data['ride']
+        self.assertIsNone(ride['energy'])
+
+    def test_late_device_readings_replace_the_estimate(self):
+        ride = self.past_trip()
+        batch = self.readings(ride, lat=lambda s: -6.18 - 0.03 * s, lon=35.75, voltage=72, current=30,
+                              battery_percent=lambda s: 80 - 10 * s)
+        reply = self.send(batch)
+        self.assertEqual(reply.status_code, 200, reply.data)
+        ride.refresh_from_db()
+        self.assertEqual(ride.energy_source, 'meter')
+        self.assertAlmostEqual(ride.energy_kwh, 72 * 30 / 6 / 1000, places=3)  # 10 minutes
+        self.assertAlmostEqual(ride.driven_km, 3.34, places=1)
+        self.assertEqual((ride.battery_start, ride.battery_end), (80, 70))
+        self.assertEqual(self.send(batch).status_code, 200)  # sent twice, stored once
+        self.assertEqual(VehicleReading.objects.filter(source='device').count(), len(batch))
+
+        points = self.ops.get(f'/api/ops/rides/{ride.pk}/trail/').data['points']
+        self.assertEqual(len(points), len(batch))
+        self.assertEqual(points[10]['battery_percent'], 75)
+        total = self.ops.get('/api/ops/energy/', {'days': 2}).data
+        self.assertEqual((total['summary']['kwh'], total['summary']['measured_percent']), (0.36, 100))
+
+    def test_readings_with_a_hole_are_not_trusted(self):
+        ride = self.past_trip()
+        batch = self.readings(ride, voltage=72, current=30)
+        self.send(batch[:5] + batch[-5:])
+        ride.refresh_from_db()
+        self.assertEqual(ride.energy_source, 'estimate')
+
+    def test_battery_swap_mid_trip(self):
+        ride = self.past_trip()
+        self.send(self.readings(ride, battery_percent=lambda s: 20 - 10 * s if s < .5 else 100 - 10 * (s - .5)))
+        ride.refresh_from_db()
+        self.assertAlmostEqual(ride.energy_kwh, (4.5 + 5) / 100 * 3, places=2)
+
+    def test_old_batch_does_not_move_the_vehicle_back(self):
+        now = timezone.now()
+        self.send([{'at': now.isoformat(), 'lat': -6.2, 'lon': 35.8, 'battery_percent': 40}])
+        self.send([{'at': (now - timedelta(hours=2)).isoformat(), 'lat': -6.1, 'lon': 35.7, 'battery_percent': 90}])
+        self.vehicle.refresh_from_db()
+        self.assertEqual((self.vehicle.lat, self.vehicle.battery_percent), (-6.2, 40))
+
+    def test_telemetry_refuses_bad_input(self):
+        now = timezone.now().isoformat()
+        self.assertEqual(self.send([{'at': now}], key='wrong').status_code, 401)
+        for bad in ([], [{'lat': -6}], [{'at': now, 'lat': -6}], [{'at': now, 'voltage': 'nan'}],
+                    [{'at': '2020-01-01T00:00:00Z'}], ['x']):
+            self.assertEqual(self.send(bad).status_code, 400, bad)
+        self.assertEqual(VehicleReading.objects.count(), 0)
+
+    def test_only_operations_see_trails(self):
+        ride = self.past_trip()
+        for client in (self.customer, self.driver):
+            for url in (f'/api/ops/rides/{ride.pk}/trail/', '/api/ops/energy/'):
+                self.assertEqual(client.get(url).status_code, 403)
+        seen = self.customer.get(f'/api/rides/{ride.pk}/').data['ride']
+        self.assertNotIn('energy', seen)
+
+    def test_phone_leaves_a_trail_only_during_rides(self):
+        here = {'lat': -6.18, 'lon': 35.75, 'speed_kmh': 20}
+        self.driver.post('/api/driver/location/', here, format='json')
+        self.assertEqual(VehicleReading.objects.count(), 0)
+        ride = self.book().data['ride']
+        self.driver.post(f"/api/rides/{ride['id']}/accept/")
+        for _ in range(2):  # the second comes too soon to keep
+            self.assertEqual(self.driver.post('/api/driver/location/', here, format='json').status_code, 200)
+        self.assertEqual(VehicleReading.objects.count(), 1)
+
+    def test_short_battery_warns_but_still_offers(self):
+        Driver.objects.update(battery_percent=5)
+        self.book()
+        offers = self.driver.get('/api/driver/offers/').data['offers']
+        self.assertEqual([o['battery_short'] for o in offers], [True])
+        row = self.ops.get('/api/ops/overview/').data['drivers'][0]
+        self.assertEqual((row['range_km'], row['warnings']), (3.8, ['low_battery']))

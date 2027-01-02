@@ -50,8 +50,38 @@ class Driver(models.Model):
     heading = models.FloatField(default=0)
     located_at = models.DateTimeField(null=True, blank=True)
 
+    # Electric vehicles. No battery size means it runs on fuel.
+    battery_kwh = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0.1)])
+    battery_percent = models.FloatField(null=True, blank=True)
+    battery_at = models.DateTimeField(null=True, blank=True)
+    battery_temp_c = models.FloatField(null=True, blank=True)
+    battery_temp_at = models.DateTimeField(null=True, blank=True)
+    device_key_hash = models.CharField(max_length=64, blank=True, default='', db_index=True, editable=False)
+
     def __str__(self):
         return f'{self.user.get_full_name()} {self.plate}'
+
+
+class VehicleReading(models.Model):
+    """One moment of a vehicle: where it was and the state of its battery. See energy.py."""
+    SOURCES = [('device', 'Device on the vehicle'), ('phone', "Driver's phone"), ('demo', 'Simulator')]
+    driver = models.ForeignKey(Driver, on_delete=models.CASCADE, related_name='readings')
+    source = models.CharField(max_length=6, choices=SOURCES)
+    at = models.DateTimeField()
+    lat = models.FloatField(null=True, blank=True)
+    lon = models.FloatField(null=True, blank=True)
+    speed_kmh = models.FloatField(null=True, blank=True)
+    battery_percent = models.FloatField(null=True, blank=True)
+    voltage = models.FloatField(null=True, blank=True, help_text='Whole battery, volts')
+    current = models.FloatField(null=True, blank=True, help_text='Amps; positive leaves the battery')
+    battery_temp_c = models.FloatField(null=True, blank=True)
+    cell_min_v = models.FloatField(null=True, blank=True)
+    cell_max_v = models.FloatField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['at']
+        # Also the index every trail lookup uses.
+        constraints = [models.UniqueConstraint(fields=['driver', 'at', 'source'], name='one_reading_per_moment')]
 
 
 class Quote(models.Model):
@@ -126,6 +156,14 @@ class RideRequest(models.Model):
     is_paid = models.BooleanField(default=False)
     driver_earnings = models.PositiveIntegerField(default=0)
     tip = models.PositiveIntegerField(default=0)
+
+    # Electricity, filled in by energy.settle when the trip ends
+    driven_km = models.FloatField(null=True, blank=True)
+    battery_start = models.FloatField(null=True, blank=True)
+    battery_end = models.FloatField(null=True, blank=True)
+    energy_kwh = models.FloatField(null=True, blank=True)
+    energy_source = models.CharField(max_length=8, blank=True, default='')
+    energy_cost = models.PositiveIntegerField(null=True, blank=True)
 
     # Safety and feedback
     pin = models.CharField(max_length=4, default=new_pin)

@@ -13,6 +13,7 @@ from django.http import HttpResponse, HttpResponseNotFound
 from django.utils import timezone
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Gauge, generate_latest
 
+from . import energy
 from .models import Driver, RideRequest, SOSAlert
 
 DAYS = 31
@@ -29,12 +30,17 @@ TOTALS = {
     'fares_tzs': 'Fares customers paid',
     'driver_pay_tzs': 'Driver pay after commission, without tips',
     'tips_tzs': 'Tips',
+    'energy_kwh': 'Electricity used on completed trips, estimates included',
+    'energy_measured_kwh': 'The part of energy_kwh that was measured, not estimated',
+    'energy_measured_km': 'Km of the trips whose electricity was measured',
+    'energy_cost_tzs': 'Cost of that electricity',
 }
 
 
 def totals_of(ride):
     parcel = ride.vehicle_type == 'parcel'
     timed = ride.started_at and ride.completed_at
+    measured = ride.energy_source in energy.MEASURED
     return {
         'passenger_trips': 0 if parcel else 1,
         'parcels': 1 if parcel else 0,
@@ -43,6 +49,10 @@ def totals_of(ride):
         'fares_tzs': float(ride.estimated_cost),
         'driver_pay_tzs': ride.driver_earnings,
         'tips_tzs': ride.tip,
+        'energy_kwh': ride.energy_kwh or 0,
+        'energy_measured_kwh': ride.energy_kwh or 0 if measured else 0,
+        'energy_measured_km': energy.trip_km(ride) if measured else 0,
+        'energy_cost_tzs': ride.energy_cost or 0,
     }
 
 
@@ -63,11 +73,14 @@ def build():
     busy = set(rides.filter(status__in=RideRequest.DRIVER_ACTIVE).values_list('driver_id', flat=True))
     status = gauge('vehicle_status', '0 offline, 1 available, 2 on a ride, 3 waiting for approval', VEHICLE)
     located = gauge('vehicle_located_timestamp_seconds', 'When the vehicle last sent its position', VEHICLE)
+    battery = gauge('vehicle_battery_percent', 'Battery level when last reported', VEHICLE)
     for d in drivers:
         status.labels(*names[d.pk]).set(
             WAITING_APPROVAL if not d.is_verified else ON_RIDE if d.pk in busy else AVAILABLE if d.is_online else OFFLINE)
         if d.located_at:
             located.labels(*names[d.pk]).set(d.located_at.timestamp())
+        if d.battery_kwh and d.battery_percent is not None:
+            battery.labels(*names[d.pk]).set(d.battery_percent)
     live = gauge('rides_live', 'Rides that are not finished', ['status'])
     running = list(rides.filter(status__in=RideRequest.ACTIVE).values_list('status', flat=True))
     for name in RideRequest.ACTIVE:
@@ -97,8 +110,16 @@ def build():
     trip = gauge('trip_fare_tzs', f'Fare of each completed trip, newest {MAX_TRIPS}, with where it started and ended',
                  VEHICLE + ['date', 'time', 'ride', 'pickup', 'dropoff',
                             'pickup_lat', 'pickup_lon', 'dropoff_lat', 'dropoff_lon'])
+    units = gauge('trip_energy_kwh', f'Electricity of each completed trip, newest {MAX_TRIPS}. '
+                  'source: meter, battery (percent x size) or estimate',
+                  VEHICLE + ['date', 'time', 'ride', 'pickup', 'dropoff', 'source', 'battery_start', 'battery_end'])
     for ride in done.order_by('-completed_at')[:MAX_TRIPS]:
         end = timezone.localtime(ride.completed_at)
+        if ride.energy_kwh is not None and ride.driver_id in names and end.date().isoformat() in dates:
+            levels = ('' if level is None else f'{level:.0f}' for level in (ride.battery_start, ride.battery_end))
+            units.labels(*names[ride.driver_id], end.date().isoformat(), end.strftime('%H:%M'), ride.pk,
+                         ride.pickup_location, ride.dropoff_location, ride.energy_source, *levels,
+                         ).set(ride.energy_kwh)
         spots = [ride.pickup_lat, ride.pickup_lon, ride.dropoff_lat, ride.dropoff_lon]
         if ride.driver_id in names and end.date().isoformat() in dates and None not in spots:
             trip.labels(*names[ride.driver_id], end.date().isoformat(), end.strftime('%H:%M'), ride.pk,

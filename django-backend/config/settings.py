@@ -105,6 +105,7 @@ DATABASES = {
     'default': dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=600,
+        conn_health_checks=True,  # a hosted database may drop idle connections; reconnect instead of failing
     )
 }
 if DATABASES['default']['ENGINE'].endswith('sqlite3'):
@@ -170,6 +171,13 @@ DEMO_MODE = os.environ.get('DEMO_MODE', str(DEBUG)).lower() == 'true'
 
 # How far from the pickup a driver may be and still get the request, in km. 0 = any distance.
 DISPATCH_RADIUS_KM = float(os.environ.get('DISPATCH_RADIUS_KM', '0'))
+
+# What one unit (kWh) of electricity costs the fleet, in shillings. Set it to what you really pay,
+# at the meter or at a swap station. Each trip keeps the price it was settled with.
+ELECTRICITY_TZS_PER_KWH = float(os.environ.get('ELECTRICITY_TZS_PER_KWH', '350'))
+
+# How long to keep the detailed trail of where vehicles were. Totals per trip are kept.
+TELEMETRY_DAYS = int(os.environ.get('TELEMETRY_DAYS', '90'))
 
 # Map services (public OpenStreetMap servers by default; self-host for real traffic)
 OSRM_URL = os.environ.get('OSRM_URL', 'https://router.project-osrm.org')

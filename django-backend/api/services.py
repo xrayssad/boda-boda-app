@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from . import energy
 from .errors import RideError
 from .geo import distance_km, eta_minutes
 from .models import Driver, PromoCode, Quote, RideRequest, SOSAlert, WalletTransaction
@@ -99,6 +100,7 @@ def offers_for(driver):
         due_now(), status='pending', customer__isnull=False,
         vehicle_type__in=COMPATIBLE[driver.vehicle_type]).exclude(declined_by=driver).exclude(customer=driver.user)
     offers = []
+    reach = energy.range_km(driver, energy.typical_use([driver])[driver.pk])
     for ride in rides:
         ride.away_km = ride.away_min = None
         if located:
@@ -107,6 +109,8 @@ def offers_for(driver):
                 continue
             ride.away_km = round(away, 1)
             ride.away_min = eta_minutes(driver.lat, driver.lon, ride.pickup_lat, ride.pickup_lon)
+        # A warning, never a filter: the driver may know about a charger or a spare battery.
+        ride.battery_short = reach is not None and (ride.away_km or 0) * 1.3 + ride.distance_km > reach
         offers.append(ride)
     return sorted(offers, key=lambda r: r.away_km or 0)
 
@@ -152,18 +156,20 @@ def arrive(driver, ride_id):
 
 
 @transaction.atomic
-def start(driver, ride_id, pin):
+def start(driver, ride_id, pin, battery_percent=None):
     ride = _driver_ride(driver, ride_id, 'arrived')
     if str(pin) != ride.pin:
         raise RideError('Wrong PIN. Ask the customer for the 4-digit PIN in their app.')
     ride.status, ride.started_at = 'in_progress', timezone.now()
+    if driver.battery_kwh:
+        ride.battery_start = energy.read_battery(driver, battery_percent)
     ride.save()
     announce(ride, 'in_progress')
     return ride
 
 
 @transaction.atomic
-def complete(driver, ride_id):
+def complete(driver, ride_id, battery_percent=None):
     ride = _driver_ride(driver, ride_id, 'in_progress')
     fare = int(ride.estimated_cost)
     full_fare = fare + ride.discount  # the platform funds promos, not the driver
@@ -186,6 +192,10 @@ def complete(driver, ride_id):
         WalletTransaction.objects.create(user=driver.user, ride=ride, kind=kind, amount=settle,
                                          description=f'Ride #{ride.pk}')
     ride.status, ride.completed_at, ride.is_paid = 'completed', timezone.now(), True
+    if driver.battery_kwh:
+        ride.battery_end = energy.read_battery(driver, battery_percent)
+    energy.settle(ride)
+    energy.forget_old(driver)
     ride.save()
     announce(ride, 'completed')
     return ride
@@ -236,10 +246,11 @@ def rate(user, ride_id, rating, feedback='', tip=0):
     return ride
 
 
-def move_driver(driver, lat, lon, heading=0):
+def move_driver(driver, lat, lon, heading=0, speed_kmh=None):
     Driver.objects.filter(pk=driver.pk).update(lat=lat, lon=lon, heading=heading, located_at=timezone.now())
     ride = driver.rides.filter(status__in=RideRequest.DRIVER_ACTIVE).first()
     if ride:
+        energy.note_phone(driver, lat, lon, speed_kmh)
         mqtt_service.ride_changed(ride, 'moved')
 
 

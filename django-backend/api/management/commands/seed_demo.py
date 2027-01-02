@@ -8,6 +8,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from api import energy
 from api.geo import POPULAR_PLACES, distance_km
 from api.models import Driver, Profile, PromoCode, RideRequest, SavedPlace, WalletTransaction
 from api.pricing import COMMISSION, fare_for
@@ -16,16 +17,17 @@ User = get_user_model()
 PASSWORD = 'Twende2026!'
 
 BOTS = [
-    ('Hamisi Mdoe', 'boda', 'Bajaj Boxer 150', 'MC 412 DKE', -6.1763, 35.7502),
-    ('Salma Kweka', 'boda', 'TVS HLX 125', 'MC 887 DPA', -6.1712, 35.7611),
-    ('Rashid Omari', 'boda', 'Honda Ace 125', 'MC 230 CTM', -6.1851, 35.7446),
-    ('Neema Chale', 'boda', 'Bajaj Boxer 125', 'MC 651 DLB', -6.2013, 35.7941),
-    ('Iddi Mfaume', 'bajaji', 'Bajaj RE', 'MC 118 BQN', -6.1793, 35.7533),
-    ('Kassim Lyimo', 'bajaji', 'TVS King', 'MC 504 CRT', -6.1652, 35.7487),
+    ('Hamisi Mdoe', 'boda', 'E-boda 72V', 'MC 412 DKE', -6.1763, 35.7502),
+    ('Salma Kweka', 'boda', 'E-boda 72V', 'MC 887 DPA', -6.1712, 35.7611),
+    ('Rashid Omari', 'boda', 'E-boda 60V', 'MC 230 CTM', -6.1851, 35.7446),
+    ('Neema Chale', 'boda', 'E-boda 60V', 'MC 651 DLB', -6.2013, 35.7941),
+    ('Iddi Mfaume', 'bajaji', 'E-bajaji 60V', 'MC 118 BQN', -6.1793, 35.7533),
+    ('Kassim Lyimo', 'bajaji', 'E-bajaji 60V', 'MC 504 CRT', -6.1652, 35.7487),
     ('Grace Mushi', 'car', 'Toyota IST', 'T 482 DXC', -6.1741, 35.7566),
     ('Baraka Joseph', 'car', 'Toyota Passo', 'T 913 EAB', -6.1812, 35.7621),
     ('Peter Massawe', 'xl', 'Toyota Noah', 'T 276 DWQ', -6.1690, 35.7528),
 ]
+BATTERY_KWH = {'boda': 3.0, 'bajaji': 7.0}  # the demo cars still run on petrol
 REVIEWS = ['Safari salama kabisa', 'On time and polite', 'Alinipa helmet safi', 'Knows the shortcuts', '', '', '']
 
 
@@ -56,11 +58,12 @@ class Command(BaseCommand):
         if not settings.DEMO_MODE:
             raise CommandError('DEMO_MODE is off. Set DEMO_MODE=true to create accounts with a known password.')
         asha = make_user('+255700000001', 'Asha Mollel', '+255700000001', 'asha@example.com')
-        juma = make_driver('+255700000002', 'Juma Rashidi', 'boda', 'Bajaj Boxer 150', 'MC 725 DNA',
-                           -6.1779, 35.7489, is_verified=True)
+        juma = make_driver('+255700000002', 'Juma Rashidi', 'boda', 'E-boda 72V', 'MC 725 DNA',
+                           -6.1779, 35.7489, is_verified=True, battery_kwh=BATTERY_KWH['boda'])
         make_user('demo-admin', 'Operations Desk', email='ops@example.com', is_staff=True)
         make_driver('+255700000003', 'Zuberi Hassan', 'boda', 'TVS Star 110', 'MC 339 DQF', None, None)
-        bots = [make_driver(f'+2557000001{i:02d}', *bot, is_verified=True, is_online=True, is_bot=True)
+        bots = [make_driver(f'+2557000001{i:02d}', *bot, is_verified=True, is_online=True, is_bot=True,
+                            battery_kwh=BATTERY_KWH.get(bot[1]))
                 for i, bot in enumerate(BOTS)]
         others = [make_user(f'+2557000002{i:02d}', name, f'+2557000002{i:02d}')
                   for i, name in enumerate(['Fatuma Ally', 'John Mrema', 'Rehema Said', 'David Kimaro'])]
@@ -75,6 +78,9 @@ class Command(BaseCommand):
         if not asha.rides.exists():
             self.sample_rides(asha, juma, bots, others)
             WalletTransaction.objects.create(user=asha, kind='topup', amount=30000, description='Sandbox top-up')
+        for ride in RideRequest.objects.filter(driver__in=[juma, *bots], status='completed', energy_kwh=None):
+            energy.settle(ride)
+            ride.save(update_fields=energy.SETTLED)
         self.stdout.write(self.style.SUCCESS(
             f'Demo ready. Customer 0700000001, driver 0700000002, admin demo-admin. Password: {PASSWORD}'))
 
