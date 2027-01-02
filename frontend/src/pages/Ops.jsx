@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { WarningIcon } from '../components/icons';
+import { BatteryCell, BatterySetup, EnergyReport } from '../components/Energy';
 import MapView from '../components/MapView';
 import { DayBars, Page, Rating, Spinner } from '../components/ui';
 import { api } from '../lib/api';
@@ -11,6 +12,7 @@ import { useLive } from '../lib/live';
 export default function Ops() {
   const { t, say } = useApp();
   const [filter, setFilter] = useState('all');
+  const [setup, setSetup] = useState(null);
   const { data, error, refresh } = useLive(() => api.get('/ops/overview/'), { topic: 'twendego/ride/request', every: 4000 });
   const vehicles = useMemo(() => (data?.drivers || []).filter((d) => d.is_verified && d.lat != null && d.is_online)
     .map((d) => ({ ...d, type: d.vehicle_type, title: `${d.name}, ${d.plate}` })), [data?.drivers]);
@@ -78,6 +80,8 @@ export default function Ops() {
         )}
       </section>
 
+      <EnergyReport />
+
       <section className="mt-12">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-extrabold tracking-tight">{t('Drivers', 'Madereva')}</h2>
@@ -85,20 +89,21 @@ export default function Ops() {
             <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`min-h-[48px] rounded border-2 px-3 text-sm font-bold ${filter === key ? 'border-brand bg-raised' : 'border-line text-mute hover:text-snow'}`}>{name}</button>
           ))}</div>
         </div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[720px]">
-          <thead><tr className="border-b border-line">{[t('Name', 'Jina'), t('Vehicle', 'Chombo'), t('Plate', 'Namba'), t('Rating', 'Nyota'), t('Trips', 'Safari'), t('Status', 'Hali'), ''].map((h, i) => <th key={i} className={th}>{h}</th>)}</tr></thead>
+        <div className="overflow-x-auto"><table className="w-full min-w-[900px]">
+          <thead><tr className="border-b border-line">{[t('Name', 'Jina'), t('Vehicle', 'Chombo'), t('Plate', 'Namba'), t('Battery', 'Betri'), t('Rating', 'Nyota'), t('Trips', 'Safari'), t('Status', 'Hali'), ''].map((h, i) => <th key={i} className={th}>{h}</th>)}</tr></thead>
           <tbody>{list.map((d) => (
             <tr key={d.id} className="border-b border-line">
               <td className="py-3 pr-4"><span className="block font-bold">{d.name}</span><span className="text-sm text-mute">{d.phone}</span></td>
-              <td className="pr-4">{t(...VEHICLES[d.vehicle_type].name)}, {d.vehicle_model}</td><td className="whitespace-nowrap pr-4">{d.plate}</td><td className="pr-4"><Rating value={d.rating} /></td><td className="pr-4">{d.trips}</td>
+              <td className="pr-4">{t(...VEHICLES[d.vehicle_type].name)}, {d.vehicle_model}</td><td className="whitespace-nowrap pr-4">{d.plate}</td><td className="py-2 pr-4"><BatteryCell driver={d} /></td><td className="pr-4"><Rating value={d.rating} /></td><td className="pr-4">{d.trips}</td>
               <td className="pr-4">{!d.is_verified ? t('Waiting for approval', 'Anasubiri') : d.busy ? t('On a ride', 'Ana safari') : d.is_online ? t('Online', 'Hewani') : t('Offline', 'Nje ya hewa')}</td>
-              <td className="text-right">{d.is_verified
+              <td className="whitespace-nowrap text-right"><button type="button" className="link min-h-[48px] px-2 text-sm" aria-label={t(`Battery of ${d.plate}`, `Betri ya ${d.plate}`)} onClick={() => setSetup(d)}>{t('Battery', 'Betri')}</button>{d.is_verified
                 ? <button type="button" disabled={d.busy} className="link min-h-[48px] px-2 text-sm disabled:text-mute" onClick={() => act(`/ops/drivers/${d.id}/verify/`, { verified: false }, t(`${d.name} suspended`, `${d.name} amesimamishwa`))}>{t('Suspend', 'Simamisha')}</button>
                 : <button type="button" className="btn-solid" onClick={() => act(`/ops/drivers/${d.id}/verify/`, { verified: true }, t(`${d.name} approved`, `${d.name} amekubaliwa`))}>{t('Approve', 'Kubali')}</button>}</td>
             </tr>
           ))}</tbody>
         </table></div>
       </section>
+      <BatterySetup driver={setup && data.drivers.find((d) => d.id === setup.id)} onClose={() => setSetup(null)} onSaved={refresh} />
     </Page>
   );
 }

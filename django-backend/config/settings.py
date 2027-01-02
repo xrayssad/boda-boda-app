@@ -3,6 +3,7 @@ Django settings for config project.
 """
 
 import os
+import tempfile
 from pathlib import Path
 
 import dj_database_url
@@ -42,6 +43,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'api.metrics.NoteChanges',
 ]
 
 # CORS settings - Allow all origins for development
@@ -105,6 +107,7 @@ DATABASES = {
     'default': dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=600,
+        conn_health_checks=True,  # a hosted database may drop idle connections; reconnect instead of failing
     )
 }
 if DATABASES['default']['ENGINE'].endswith('sqlite3'):
@@ -114,6 +117,15 @@ if DATABASES['default']['ENGINE'].endswith('sqlite3'):
         'transaction_mode': 'IMMEDIATE',
         'init_command': 'PRAGMA journal_mode=WAL;',
     }
+
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    # A file, because the web workers must share it.
+    'metrics': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': os.environ.get('METRICS_CACHE_DIR', os.path.join(tempfile.gettempdir(), f'twendego-metrics-{os.getuid()}')),
+    },
+}
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -170,6 +182,13 @@ DEMO_MODE = os.environ.get('DEMO_MODE', str(DEBUG)).lower() == 'true'
 
 # How far from the pickup a driver may be and still get the request, in km. 0 = any distance.
 DISPATCH_RADIUS_KM = float(os.environ.get('DISPATCH_RADIUS_KM', '0'))
+
+# What one unit (kWh) of electricity costs the fleet, in shillings. Set it to what you really pay,
+# at the meter or at a swap station. Each trip keeps the price it was settled with.
+ELECTRICITY_TZS_PER_KWH = float(os.environ.get('ELECTRICITY_TZS_PER_KWH', '350'))
+
+# How long to keep the detailed trail of where vehicles were. Totals per trip are kept.
+TELEMETRY_DAYS = int(os.environ.get('TELEMETRY_DAYS', '90'))
 
 # Map services (public OpenStreetMap servers by default; self-host for real traffic)
 OSRM_URL = os.environ.get('OSRM_URL', 'https://router.project-osrm.org')

@@ -5,7 +5,7 @@ from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 from django.utils import timezone
 
-from api import services
+from api import energy, services
 from api.errors import RideError
 from api.geo import distance_km, get_route
 from api.models import ChatMessage, Driver, RideRequest
@@ -57,6 +57,9 @@ class Command(BaseCommand):
                 self.drive(bot, ride)
             else:
                 self.trips.pop(bot.pk, None)
+                if bot.battery_kwh and (bot.battery_percent is None or bot.battery_percent < 20):
+                    self.report(bot, bot.lat, bot.lon, 100)  # swapped for a full battery
+                    continue
                 for offer in services.offers_for(bot):
                     if offer.pk not in wanted or offer.away_km < wanted[offer.pk][1].away_km:
                         wanted[offer.pk] = (bot, offer)
@@ -81,14 +84,24 @@ class Command(BaseCommand):
                 path = get_route(bot.lat, bot.lon, ride.pickup_lat, ride.pickup_lon)['route']
             else:
                 path = ride.route or [[ride.pickup_lat, ride.pickup_lon], [ride.dropoff_lat, ride.dropoff_lon]]
-            trip = self.trips[bot.pk] = {'key': (ride.pk, ride.status), 'path': path, 'since': time.monotonic()}
+            trip = self.trips[bot.pk] = {'key': (ride.pk, ride.status), 'path': path, 'since': time.monotonic(),
+                                        'battery': bot.battery_percent}
         elapsed = time.monotonic() - trip['since']
         if ride.status == 'arrived':
             if elapsed >= 8:
                 services.start(bot, ride.pk, ride.pin)
             return
         share = min(1, elapsed / self.options['leg_seconds'])
-        services.move_driver(bot, *along(trip['path'], share))
+        lat, lon = along(trip['path'], share)
+        if bot.battery_kwh and trip['battery'] is not None:
+            km = sum(distance_km(*a, *b) for a, b in zip(trip['path'], trip['path'][1:])) * share
+            used = km * energy.TYPICAL_WH_PER_KM[bot.vehicle_type] / 1000 / bot.battery_kwh * 100
+            self.report(bot, lat, lon, max(0, trip['battery'] - used))
+        else:
+            services.move_driver(bot, lat, lon)
         if share >= 1:
             step = services.arrive if ride.status == 'accepted' else services.complete
             step(bot, ride.pk)
+
+    def report(self, bot, lat, lon, percent):
+        energy.ingest(bot, [{'at': timezone.now(), 'lat': lat, 'lon': lon, 'battery_percent': percent}], 'demo')

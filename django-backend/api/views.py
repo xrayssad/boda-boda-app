@@ -6,16 +6,17 @@ from django.contrib.auth import get_user_model
 from django.db.models import Avg, Count, Q, Sum
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, BasePermission, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
-from . import geo, pricing, services
+from . import energy, geo, pricing, services
 from .errors import RideError
 from .models import (ChatMessage, Driver, Quote, RideRequest, SavedPlace, SOSAlert, WalletTransaction)
 from .mqtt_service import mqtt_service
-from .serializers import (BookSerializer, EstimateSerializer, LocationSerializer, RateSerializer, RegisterSerializer,
+from .serializers import (BatterySerializer, BatterySizeSerializer, BookSerializer, EstimateSerializer,
+                          LocationSerializer, RateSerializer, ReadingSerializer, RegisterSerializer,
                           SavedPlaceSerializer, TransactionSerializer, clean_phone, driver_stats, message_data,
                           public_track_data, ride_data, user_data)
 
@@ -372,14 +373,16 @@ def arrive_ride(request, ride_id):
 @permission_classes([IsDriver])
 @throttle_classes([PinThrottle])
 def start_ride(request, ride_id):
-    ride = services.start(request.user.driver, ride_id, request.data.get('pin', ''))
+    battery = valid(BatterySerializer, request.data).validated_data
+    ride = services.start(request.user.driver, ride_id, request.data.get('pin', ''), **battery)
     return ok(ride=ride_data(ride, 'driver', detail=True))
 
 
 @api_view(['PUT', 'POST'])
 @permission_classes([IsDriver])
 def complete_ride(request, ride_id):
-    return ok(ride=ride_data(services.complete(request.user.driver, ride_id), 'driver', detail=True))
+    battery = valid(BatterySerializer, request.data).validated_data
+    return ok(ride=ride_data(services.complete(request.user.driver, ride_id, **battery), 'driver', detail=True))
 
 
 def _daily(rides, field, days):
@@ -444,6 +447,8 @@ def ops_overview(request):
     gross = done_today.aggregate(fares=Sum('estimated_cost'), discounts=Sum('discount'), pay=Sum('driver_earnings'))
     live = rides.filter(services.due_now(), status__in=RideRequest.ACTIVE).select_related('driver')
     drivers = Driver.objects.select_related('user__profile')
+    shown = list(drivers[:200])
+    use = energy.typical_use(shown)
     busy = set(live.exclude(driver=None).values_list('driver_id', flat=True))
     return ok(
         kpis={
@@ -462,7 +467,10 @@ def ops_overview(request):
         drivers=[{'id': d.id, 'name': d.user.get_full_name(), 'phone': d.user.profile.phone, 'plate': d.plate,
                   'vehicle_type': d.vehicle_type, 'vehicle_model': d.vehicle_model, 'lat': d.lat, 'lon': d.lon,
                   'heading': d.heading, 'is_online': d.is_online, 'is_verified': d.is_verified,
-                  'busy': d.id in busy, **driver_stats(d)} for d in drivers[:200]],
+                  'busy': d.id in busy, 'located_at': d.located_at, 'battery_kwh': d.battery_kwh,
+                  'battery_percent': d.battery_percent, 'battery_at': d.battery_at,
+                  'range_km': energy.range_km(d, use[d.id]), 'has_device': bool(d.device_key_hash),
+                  'warnings': energy.warnings(d, d.id in busy), **driver_stats(d)} for d in shown],
         alerts=[{'id': a.id, 'ride': a.ride_id, 'by': a.raised_by.get_full_name(), 'lat': a.lat, 'lon': a.lon,
                  'created_at': a.created_at, 'share_token': str(a.ride.share_token)}
                 for a in SOSAlert.objects.filter(resolved=False).select_related('ride', 'raised_by')])
@@ -483,3 +491,73 @@ def ops_verify_driver(request, driver_id):
 def ops_resolve_alert(request, alert_id):
     SOSAlert.objects.filter(pk=alert_id).update(resolved=True)
     return ok()
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def ops_energy(request):
+    """Electricity over the last 1 to 31 days, and the newest trips that used any."""
+    days = int(min(31, max(1, number(request.GET.get('days')) or 7)))
+    since = timezone.localdate() - timedelta(days=days - 1)
+    rides = RideRequest.objects.filter(status='completed', completed_at__date__gte=since).exclude(customer=None)
+    trips = rides.filter(energy_kwh__isnull=False).select_related('driver').defer('route').order_by('-completed_at')
+    return ok(days=days, price=settings.ELECTRICITY_TZS_PER_KWH, summary=energy.summary(rides),
+              trips=[ride_data(r, 'admin') for r in trips[:50]])
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def ops_trail(request, ride_id):
+    """Where the vehicle was, minute by minute, from the PIN to the end of the trip."""
+    ride = RideRequest.objects.filter(pk=ride_id).exclude(customer=None).first()
+    if not ride:
+        raise RideError('Ride not found.', 404)
+    readings = energy.trail(ride)
+    placed = [r for r in readings if r.source in energy.ON_VEHICLE and r.lat is not None] \
+        or [r for r in readings if r.lat is not None]
+    step = -(-len(placed) // 400) or 1
+    return ok(ride=ride_data(ride, 'admin', detail=True), points=[
+        {key: getattr(r, key) for key in ('at', 'lat', 'lon', 'speed_kmh', 'battery_percent', 'voltage', 'current',
+                                          'battery_temp_c', 'cell_min_v', 'cell_max_v', 'source')}
+        for i, r in enumerate(placed) if i % step == 0 or i == len(placed) - 1])
+
+
+def _driver(driver_id):
+    driver = Driver.objects.filter(pk=driver_id).first()
+    if not driver:
+        raise RideError('Driver not found.', 404)
+    return driver
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def ops_battery(request, driver_id):
+    size = valid(BatterySizeSerializer, request.data).validated_data['battery_kwh']
+    Driver.objects.filter(pk=_driver(driver_id).pk).update(battery_kwh=size)
+    return ok(battery_kwh=size)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def ops_device_key(request, driver_id):
+    """A new key for the tracker on this vehicle. The old one stops working."""
+    return ok(key=energy.new_device_key(_driver(driver_id)))
+
+
+# ── Devices on vehicles ──────────────────────────────────
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def telemetry(request):
+    """{"readings": [{"at": ..., "lat": ..., ...}]} with the vehicle's key in X-Device-Key."""
+    driver = energy.driver_for_key(request.headers.get('X-Device-Key', ''))
+    if not driver:
+        raise RideError('Unknown device key.', 401)
+    sent = request.data.get('readings') if isinstance(request.data, dict) else None
+    if not isinstance(sent, list) or not 1 <= len(sent) <= 500:
+        raise RideError('Send 1 to 500 readings.')
+    serializer = ReadingSerializer(data=sent, many=True)
+    serializer.is_valid(raise_exception=True)
+    energy.ingest(driver, serializer.validated_data)
+    return ok(stored=len(sent))

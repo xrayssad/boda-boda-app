@@ -43,7 +43,13 @@ urlpatterns = [
     path('wallet/', views.wallet),
     path('wallet/top-up/', views.top_up),
 
+    path('telemetry/', views.telemetry),
+
     path('ops/overview/', views.ops_overview),
     path('ops/drivers/<int:driver_id>/verify/', views.ops_verify_driver),
+    path('ops/drivers/<int:driver_id>/battery/', views.ops_battery),
+    path('ops/drivers/<int:driver_id>/device-key/', views.ops_device_key),
+    path('ops/energy/', views.ops_energy),
+    path('ops/rides/<int:ride_id>/trail/', views.ops_trail),
     path('ops/alerts/<int:alert_id>/resolve/', views.ops_resolve_alert),
 ]

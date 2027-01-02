@@ -27,7 +27,7 @@ export default function Auth({ mode }) {
   };
   const submit = (e) => {
     e.preventDefault();
-    run(() => (signup ? api.post('/auth/register/', { ...form, role }) : api.post('/auth/login/', form)));
+    run(() => (signup ? api.post('/auth/register/', { ...form, role, battery_kwh: form.battery_kwh ? Number(form.battery_kwh) : null }) : api.post('/auth/login/', form)));
   };
 
   return (
@@ -60,6 +60,8 @@ export default function Auth({ mode }) {
                   </div>
                   <Field label={t('Vehicle model', 'Modeli')} placeholder="Bajaj Boxer 150" required {...bind('vehicle_model')} />
                   <Field label={t('Plate number', 'Namba ya usajili')} placeholder="MC 123 ABC" required {...bind('plate')} />
+                  <Field label={t('Electric? Battery size in kWh (optional)', 'Cha umeme? Ukubwa wa betri kwa kWh (si lazima)')} type="number" inputMode="decimal" min="0.1" max="200" step="any" placeholder="3.0"
+                    hint={t('Volts × Ah ÷ 1000. Leave empty for fuel.', 'Volti × Ah ÷ 1000. Acha wazi kama ni mafuta.')} {...bind('battery_kwh')} />
                 </>
               )}
             </>

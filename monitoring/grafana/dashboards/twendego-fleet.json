@@ -1610,13 +1610,510 @@
   },
   {
    "type": "row",
+   "title": "Electricity on $day",
+   "collapsed": false,
+   "panels": [],
+   "id": 26,
+   "gridPos": {
+    "x": 0,
+    "y": 42,
+    "w": 24,
+    "h": 1
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "description": ""
+  },
+  {
+   "type": "stat",
+   "title": "Units used",
+   "description": "Estimates included.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum(twendego_vehicle_day_energy_kwh{date=\"$day\",plate=~\"$plate\"}) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: kWh",
+     "decimals": 2,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 27,
+   "gridPos": {
+    "x": 0,
+    "y": 43,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Cost of electricity (TSh)",
+   "description": "At the price set on the API server.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum(twendego_vehicle_day_energy_cost_tzs{date=\"$day\",plate=~\"$plate\"}) or vector(0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0,
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 28,
+   "gridPos": {
+    "x": 6,
+    "y": 43,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Use per km",
+   "description": "Measured trips only.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "1000 * sum(twendego_vehicle_day_energy_measured_kwh{date=\"$day\",plate=~\"$plate\"}) / (sum(twendego_vehicle_day_energy_measured_km{date=\"$day\",plate=~\"$plate\"}) > 0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: Wh",
+     "decimals": 0,
+     "noValue": "–",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 29,
+   "gridPos": {
+    "x": 12,
+    "y": 43,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Measured",
+   "description": "Part of the units that was measured. The rest is estimated from km.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100 * sum(twendego_vehicle_day_energy_measured_kwh{date=\"$day\",plate=~\"$plate\"}) / (sum(twendego_vehicle_day_energy_kwh{date=\"$day\",plate=~\"$plate\"}) > 0)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "decimals": 0,
+     "noValue": "–",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#A3A09B",
+        "value": null
+       }
+      ]
+     },
+     "mappings": []
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 30,
+   "gridPos": {
+    "x": 18,
+    "y": 43,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "table",
+   "title": "Electricity per trip on $day",
+   "description": "Source: meter (volts x amps), battery (percent x size) or estimate (from km).",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max by (driver,plate,time,ride,pickup,dropoff,source,battery_start,battery_end) (twendego_trip_energy_kwh{date=\"$day\",plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "ride": true,
+       "plate": true
+      },
+      "indexByName": {
+       "time": 0,
+       "driver": 1,
+       "pickup": 2,
+       "dropoff": 3,
+       "Value": 4,
+       "source": 5,
+       "battery_start": 6,
+       "battery_end": 7
+      },
+      "renameByName": {
+       "time": "Ended",
+       "driver": "Driver",
+       "pickup": "From",
+       "dropoff": "To",
+       "Value": "Units (kWh)",
+       "source": "Source",
+       "battery_start": "Battery start %",
+       "battery_end": "Battery end %"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "minWidth": 70,
+      "align": "auto",
+      "filterable": true
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Units (kWh)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Ended",
+      "desc": true
+     }
+    ]
+   },
+   "id": 31,
+   "gridPos": {
+    "x": 0,
+    "y": 47,
+    "w": 14,
+    "h": 18
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "table",
+   "title": "Battery and electricity per vehicle on $day",
+   "description": "Battery is the latest level, not that of the chosen day.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_battery_percent{plate=~\"$plate\"})",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_energy_kwh{date=\"$day\",plate=~\"$plate\"}) > 0",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (driver,plate,vehicle_type) (twendego_vehicle_day_energy_cost_tzs{date=\"$day\",plate=~\"$plate\"}) > 0",
+     "instant": true,
+     "range": false,
+     "format": "table",
+     "legendFormat": ""
+    }
+   ],
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "plate": true
+      },
+      "indexByName": {
+       "driver": 0,
+       "vehicle_type": 1,
+       "Value #A": 2,
+       "Value #B": 3,
+       "Value #C": 4
+      },
+      "renameByName": {
+       "driver": "Driver",
+       "vehicle_type": "Type",
+       "Value #A": "Battery %",
+       "Value #B": "Units (kWh)",
+       "Value #C": "Cost (TSh)"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "custom": {
+      "minWidth": 70,
+      "align": "auto",
+      "filterable": true
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Units (kWh)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cost (TSh)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Units (kWh)",
+      "desc": true
+     }
+    ]
+   },
+   "id": 32,
+   "gridPos": {
+    "x": 14,
+    "y": 47,
+    "w": 10,
+    "h": 18
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   }
+  },
+  {
+   "type": "row",
    "title": "Last 31 days",
    "collapsed": false,
    "panels": [],
    "id": 18,
    "gridPos": {
     "x": 0,
-    "y": 42,
+    "y": 65,
     "w": 24,
     "h": 1
    },
@@ -1704,7 +2201,7 @@
    "id": 19,
    "gridPos": {
     "x": 0,
-    "y": 43,
+    "y": 66,
     "w": 8,
     "h": 8
    },
@@ -1792,7 +2289,7 @@
    "id": 20,
    "gridPos": {
     "x": 8,
-    "y": 43,
+    "y": 66,
     "w": 8,
     "h": 8
    },
@@ -1880,7 +2377,7 @@
    "id": 21,
    "gridPos": {
     "x": 16,
-    "y": 43,
+    "y": 66,
     "w": 8,
     "h": 8
    },
@@ -2081,7 +2578,7 @@
    "id": 22,
    "gridPos": {
     "x": 0,
-    "y": 51,
+    "y": 74,
     "w": 24,
     "h": 11
    },
@@ -2304,7 +2801,7 @@
    "id": 23,
    "gridPos": {
     "x": 0,
-    "y": 62,
+    "y": 85,
     "w": 24,
     "h": 12
    },

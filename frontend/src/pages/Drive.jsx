@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarBlankIcon, InfoIcon, PowerIcon } from '../components/icons';
+import { CalendarBlankIcon, InfoIcon, LightningIcon, PowerIcon, WarningIcon } from '../components/icons';
+import { units } from '../components/Energy';
 import MapView from '../components/MapView';
 import Vehicle from '../components/Vehicle';
 import { Stops, TripActions, rideTopic } from '../components/TripBits';
@@ -16,9 +17,9 @@ const OFFER_SECONDS = 30;
 function usePosition({ active, simulate, ride, path, initial, onProblem }) {
   const [position, setPosition] = useState(initial);
   const last = useRef(0);
-  const send = useCallback((lat, lon, heading = 0) => {
+  const send = useCallback((lat, lon, heading = 0, speed = null) => {
     setPosition({ lat, lon });
-    api.post('/driver/location/', { lat, lon, heading }).catch(() => {});
+    api.post('/driver/location/', { lat, lon, heading, speed_kmh: speed == null ? null : Math.min(200, Math.max(0, speed * 3.6)) }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -26,7 +27,7 @@ function usePosition({ active, simulate, ride, path, initial, onProblem }) {
     const watch = navigator.geolocation.watchPosition(({ coords }) => {
       if (Date.now() - last.current < 2500) return;
       last.current = Date.now();
-      send(coords.latitude, coords.longitude, coords.heading || 0);
+      send(coords.latitude, coords.longitude, coords.heading || 0, coords.speed);
     }, onProblem, { enableHighAccuracy: true, maximumAge: 3000 });
     return () => navigator.geolocation.clearWatch(watch);
   }, [active, simulate, send, onProblem]);
@@ -184,6 +185,7 @@ function Offer({ offer, busy, onAccept, onDecline, waiting }) {
       </dl>
       <Stops ride={offer} />
       {offer.scheduled_for && <p className="flex items-center gap-2 font-bold"><CalendarBlankIcon size={20} aria-hidden="true" /> {t('Scheduled ride', 'Safari iliyopangwa')}</p>}
+      {offer.battery_short && <p className="notice font-bold"><WarningIcon weight="fill" className="shrink-0 text-bad" aria-hidden="true" />{t('Your battery may not last for this trip.', 'Chaji yako huenda isitoshe safari hii.')}</p>}
       {offer.note && <p className="rounded bg-raised px-4 py-3">{offer.note}</p>}
       <div className="sticky -bottom-4 -mx-4 grid grid-cols-[1fr_2fr] gap-2 border-t border-line bg-surface px-4 py-3 md:-bottom-6 md:-mx-6 md:px-6">
         <button type="button" className="btn-quiet min-h-[56px]" disabled={busy} onClick={() => onDecline(offer.id)}>{t('Decline', 'Kataa')}</button>
@@ -198,6 +200,8 @@ function Trip({ ride, busy, step, onDrop }) {
   const { t } = useApp();
   const [pin, setPin] = useState('');
   const [asking, setAsking] = useState(false);
+  const [battery, setBattery] = useState('');
+  const level = battery === '' ? {} : { battery_percent: Number(battery) };
   const eta = ride.position?.eta_min;
   const heading = {
     accepted: t(`Pick up ${ride.customer.name}`, `Mchukue ${ride.customer.name}`),
@@ -212,12 +216,20 @@ function Trip({ ride, busy, step, onDrop }) {
       </div>
       {ride.status === 'accepted' && <button type="button" className="btn-main min-h-[56px] w-full text-lg" disabled={busy} onClick={() => step('arrive')}>{t('I have arrived', 'Nimefika')}</button>}
       {ride.status === 'arrived' && (
-        <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (!await step('start', { pin })) setPin(''); }}>
+        <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (await step('start', { pin, ...level })) setBattery(''); else setPin(''); }}>
+          {ride.ask_battery && <BatteryInput value={battery} onChange={setBattery} />}
+          <div className="flex gap-2">
           <input className="field text-center figures text-2xl font-extrabold tracking-[.3em]" inputMode="numeric" pattern="\d{4}" maxLength={4} required autoFocus autoComplete="off" aria-label={t('Customer PIN', 'PIN ya mteja')} placeholder="0000" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
           <button className="btn-main min-h-[56px] shrink-0" disabled={busy || pin.length < 4}>{t('Start trip', 'Anza safari')}</button>
+          </div>
         </form>
       )}
-      {ride.status === 'in_progress' && <button type="button" className="btn-main min-h-[56px] w-full text-lg" disabled={busy} onClick={() => step('complete')}>{t('Complete trip', 'Maliza safari')}</button>}
+      {ride.status === 'in_progress' && (
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); step('complete', level); }}>
+          {ride.ask_battery && <BatteryInput value={battery} onChange={setBattery} />}
+          <button className="btn-main min-h-[56px] w-full text-lg" disabled={busy}>{t('Complete trip', 'Maliza safari')}</button>
+        </form>
+      )}
       <TripActions ride={ride} other={ride.customer} />
       {ride.recipient && <p className="rounded bg-raised px-4 py-3">{t('Deliver to', 'Mpelekee')} <b>{ride.recipient.name}</b>, <a className="link" href={`tel:${ride.recipient.phone}`}>{ride.recipient.phone}</a></p>}
       {ride.note && <p className="rounded bg-raised px-4 py-3">{ride.note}</p>}
@@ -235,6 +247,16 @@ function Trip({ ride, busy, step, onDrop }) {
   );
 }
 
+function BatteryInput({ value, onChange }) {
+  const { t } = useApp();
+  return (
+    <label className="flex items-center justify-between gap-4">
+      <span className="flex items-center gap-2 font-bold"><LightningIcon size={20} weight="fill" className="text-brand" aria-hidden="true" />{t('Battery now (%)', 'Chaji sasa (%)')}</span>
+      <input className="field figures !w-28 text-center text-xl font-extrabold" type="number" inputMode="numeric" min="0" max="100" step="any" placeholder="–" value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+
 function Finished({ ride, onNext }) {
   const { t } = useApp();
   return (
@@ -243,6 +265,10 @@ function Finished({ ride, onNext }) {
       <p className="mt-5 text-mute">{t('You earned', 'Umepata')}</p>
       <p className="figures text-[48px] font-extrabold leading-tight tracking-tight">{money(ride.driver_earnings)}</p>
       {ride.payment_method === 'cash' && <p className="mt-5 rounded bg-raised px-4 py-4 text-lg">{t('Collect in cash:', 'Pokea taslimu:')} <b>{money(ride.fare)}</b></p>}
+      {ride.energy && (
+        <p className="mt-5 flex items-center gap-2"><LightningIcon size={20} weight="fill" className="shrink-0 text-brand" aria-hidden="true" />
+          <span>{t('Electricity used:', 'Umeme uliotumika:')} <b className="figures">{units(ride.energy.kwh)}</b>, {money(ride.energy.cost)}{ride.energy.source === 'estimate' && ` (${t('estimate', 'makadirio')})`}</span></p>
+      )}
       <button type="button" className="btn-main mt-6 min-h-[56px] w-full" onClick={onNext}>{t('Find next ride', 'Tafuta safari nyingine')}</button>
     </div>
   );

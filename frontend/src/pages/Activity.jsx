@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Vehicle from '../components/Vehicle';
+import { units } from '../components/Energy';
 import MapView from '../components/MapView';
 import { RouteRow, Stops } from '../components/TripBits';
 import { Modal, Page, Spinner } from '../components/ui';
@@ -85,6 +86,7 @@ export default function Activity() {
                 [t('Fare', 'Nauli'), <b key="f">{money(open.fare)}</b>],
                 open.tip > 0 && [t('Tip', 'Bakshishi'), money(open.tip)],
                 driver && open.status === 'completed' && [t('You earned', 'Umepata'), <b key="e">{money(open.driver_earnings)}</b>],
+                open.energy && [t('Electricity used', 'Umeme uliotumika'), `${units(open.energy.kwh)}, ${money(open.energy.cost)}${open.energy.source === 'estimate' ? ` (${t('estimate', 'makadirio')})` : ''}`],
                 [t('Payment', 'Malipo'), t(...PAYMENTS[open.payment_method])],
               ].filter(Boolean).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-mute">{k}</dt><dd className="figures text-right">{v}</dd></div>)}
             </dl>

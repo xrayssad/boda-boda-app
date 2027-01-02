@@ -15,7 +15,7 @@ class RideRequestAdmin(admin.ModelAdmin):
 
 @admin.register(Driver)
 class DriverAdmin(admin.ModelAdmin):
-    list_display = ['user', 'plate', 'vehicle_type', 'is_verified', 'is_online', 'is_bot']
+    list_display = ['user', 'plate', 'vehicle_type', 'battery_kwh', 'battery_percent', 'is_verified', 'is_online', 'is_bot']
     list_filter = ['vehicle_type', 'is_verified', 'is_online', 'is_bot']
 
 

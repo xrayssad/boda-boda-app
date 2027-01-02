@@ -1,11 +1,15 @@
+import math
 import re
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.db.models import Avg, Count
+from django.utils import timezone
 from rest_framework import serializers
 
+from . import energy
 from .geo import eta_minutes
 from .models import (PAYMENT_CHOICES, VEHICLE_CHOICES, ChatMessage, Driver, Profile, RideRequest, SavedPlace,
                      WalletTransaction)
@@ -33,6 +37,7 @@ class RegisterSerializer(serializers.Serializer):
     vehicle_type = serializers.ChoiceField(choices=VEHICLE_CHOICES[:4], required=False)
     vehicle_model = serializers.CharField(max_length=60, required=False, allow_blank=True)
     plate = serializers.CharField(max_length=15, required=False, allow_blank=True)
+    battery_kwh = serializers.FloatField(min_value=0.1, max_value=200, required=False, allow_null=True)
 
     def validate_phone(self, value):
         phone = clean_phone(value)
@@ -68,7 +73,8 @@ class RegisterSerializer(serializers.Serializer):
         Profile.objects.create(user=user, role=data['role'], phone=data['phone'])
         if data['role'] == 'driver':
             Driver.objects.create(user=user, vehicle_type=data['vehicle_type'],
-                                  vehicle_model=data['vehicle_model'], plate=data['plate'])
+                                  vehicle_model=data['vehicle_model'], plate=data['plate'],
+                                  battery_kwh=data.get('battery_kwh'))
         return user
 
 
@@ -90,7 +96,8 @@ def user_data(user):
     if driver:
         data['driver'] = {'vehicle_type': driver.vehicle_type, 'vehicle_model': driver.vehicle_model,
                           'plate': driver.plate, 'is_verified': driver.is_verified, 'is_online': driver.is_online,
-                          'lat': driver.lat, 'lon': driver.lon, **driver_stats(driver)}
+                          'lat': driver.lat, 'lon': driver.lon, 'battery_kwh': driver.battery_kwh,
+                          'battery_percent': driver.battery_percent, **driver_stats(driver)}
     return data
 
 
@@ -129,6 +136,51 @@ class LocationSerializer(serializers.Serializer):
     lat = serializers.FloatField(min_value=-12, max_value=0)
     lon = serializers.FloatField(min_value=29, max_value=41)
     heading = serializers.FloatField(default=0)
+    speed_kmh = serializers.FloatField(min_value=0, max_value=200, required=False, allow_null=True)
+
+
+class Measure(serializers.FloatField):
+    """An optional sensor value. 'nan' would slip past min and max."""
+
+    def __init__(self, **limits):
+        super().__init__(required=False, allow_null=True, **limits)
+
+    def to_internal_value(self, data):
+        value = super().to_internal_value(data)
+        if not math.isfinite(value):
+            self.fail('invalid')
+        return value
+
+
+class BatterySerializer(serializers.Serializer):
+    battery_percent = Measure(min_value=0, max_value=100)
+
+
+class BatterySizeSerializer(serializers.Serializer):
+    battery_kwh = serializers.FloatField(min_value=0.1, max_value=200, allow_null=True)
+
+
+class ReadingSerializer(BatterySerializer):
+    at = serializers.DateTimeField()
+    lat = Measure(min_value=-12, max_value=0)
+    lon = Measure(min_value=29, max_value=41)
+    speed_kmh = Measure(min_value=0, max_value=200)
+    voltage = Measure(min_value=0, max_value=1000)
+    current = Measure(min_value=-1000, max_value=1000)
+    battery_temp_c = Measure(min_value=-40, max_value=200)
+    cell_min_v = Measure(min_value=0, max_value=10)
+    cell_max_v = Measure(min_value=0, max_value=10)
+
+    def validate_at(self, value):
+        now = timezone.now()
+        if not now - timedelta(days=7) <= value <= now + timedelta(minutes=2):
+            raise serializers.ValidationError('Send readings from the last 7 days, with the device clock set right.')
+        return value
+
+    def validate(self, data):
+        if (data.get('lat') is None) != (data.get('lon') is None):
+            raise serializers.ValidationError('Send lat and lon together.')
+        return data
 
 
 class SavedPlaceSerializer(serializers.ModelSerializer):
@@ -181,15 +233,19 @@ def ride_data(ride, viewer, detail=False):
     first_name = (ride.customer_name or 'Customer').split(' ')[0]
     if viewer == 'offer':
         data.pop('share_token')
-        data.update(customer={'name': first_name}, away_km=ride.away_km, away_min=ride.away_min)
+        data.update(customer={'name': first_name}, away_km=ride.away_km, away_min=ride.away_min,
+                    battery_short=ride.battery_short)
         return data
     if detail:
         data['route'] = ride.route
     if viewer in ('driver', 'admin'):
         data['driver_earnings'] = ride.driver_earnings
+        data.update(energy=energy.energy_data(ride), driven_km=ride.driven_km)
         data['customer'] = {'name': first_name, 'phone': ride.customer_phone if active else ''}
         if ride.vehicle_type == 'parcel':
             data['recipient'] = {'name': ride.recipient_name, 'phone': ride.recipient_phone if active else ''}
+    if viewer == 'driver' and active and ride.driver.battery_kwh:
+        data['ask_battery'] = energy.live_percent(ride.driver) is None
     if viewer == 'customer' and ride.status in ('pending', 'accepted', 'arrived'):
         data['pin'] = ride.pin
     if ride.driver:
