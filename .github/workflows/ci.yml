@@ -5,6 +5,9 @@ on:
     branches: [main]
     tags:
       - 'v*'
+  # Pull requests run the tests only; nothing is published or deployed.
+  pull_request:
+    branches: [main]
 
 env:
   DOCKER_USERNAME: xrays351
@@ -63,7 +66,7 @@ jobs:
   build-and-push:
     needs: test
     runs-on: ubuntu-latest
-    if: success()
+    if: success() && github.event_name != 'pull_request'
     
     steps:
       - uses: actions/checkout@v4
@@ -179,7 +182,7 @@ jobs:
   rollback:
     runs-on: ubuntu-latest
     needs: deploy-from-registry
-    if: failure()
+    if: failure() && github.event_name != 'pull_request'
     
     steps:
       - name: Rollback to previous version
@@ -223,7 +226,7 @@ jobs:
   slack-notification:
     runs-on: ubuntu-latest
     needs: [test, build-and-push, deploy-from-registry]
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     
     steps:
       - name: Create Slack message
